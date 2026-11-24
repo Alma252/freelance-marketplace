@@ -31,7 +31,11 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "accounts",
-]
+
+    "projects",
+    "proposals",
+    "profiles",
+    ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
