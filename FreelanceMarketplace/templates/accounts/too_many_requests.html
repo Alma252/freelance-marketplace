@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h1>درخواست‌های بیش از حد</h1>
+  <p>تعداد تلاش‌های شما از حد مجاز گذشته است. لطفاً حدود
+    <strong>{{ retry_after }}</strong> ثانیه دیگر دوباره تلاش کنید.</p>
+</div>
+{% endblock %}
