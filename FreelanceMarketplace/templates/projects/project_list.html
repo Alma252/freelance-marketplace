@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}پروژه‌ها{% endblock %}
+{% block content %}
+<h1>پروژه‌های باز</h1>
+
+<form method="get" class="filter-form">
+  <div class="field">
+    <label for="q">جست‌وجو</label>
+    <input type="search" id="q" name="q" value="{{ q }}" placeholder="عنوان یا توضیحات">
+  </div>
+  <div class="field">
+    <label for="category">دسته‌بندی</label>
+    <select id="category" name="category">
+      <option value="">همه</option>
+      {% for c in categories %}
+        <option value="{{ c.id }}" {% if c.id == selected_category %}selected{% endif %}>{{ c.title }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn">اعمال</button>
+  {% if q or selected_category %}<a href="{% url 'projects:list' %}">پاک‌کردن فیلتر</a>{% endif %}
+</form>
+
+{% for p in page %}
+  <article class="card project-card">
+    <h2><a href="{% url 'projects:detail' p.pk %}">{{ p.title }}</a></h2>
+    <p>{{ p.description|truncatechars:160 }}</p>
+    <p class="meta">
+      <span class="badge">{{ p.get_pricing_type_display }}</span>
+      {% if p.pricing_type == "hourly" %}
+        نرخ ساعتی: {{ p.budget|floatformat:"0g" }} تومان
+      {% else %}
+        بودجه: {{ p.budget|floatformat:"0g" }} تومان
+      {% endif %}
+      · {{ p.created_at|date:"Y/m/d" }}
+    </p>
+    <p>
+      {% for c in p.categories.all %}<span class="tag">{{ c.title }}</span>{% endfor %}
+      {% for s in p.skills.all %}<span class="tag tag-skill">{{ s.name }}</span>{% endfor %}
+    </p>
+  </article>
+{% empty %}
+  <div class="card empty-state">
+    <p>پروژه‌ای با این مشخصات پیدا نشد.</p>
+  </div>
+{% endfor %}
+
+{% if page.paginator.num_pages > 1 %}
+<nav class="pagination" aria-label="صفحه‌بندی">
+  {% if page.has_previous %}
+    <a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.previous_page_number }}">قبلی</a>
+  {% endif %}
+  <span>صفحه {{ page.number }} از {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}
+    <a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.next_page_number }}">بعدی</a>
+  {% endif %}
+</nav>
+{% endif %}
+{% endblock %}

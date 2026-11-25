@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ project.title }}{% endblock %}
+{% block content %}
+<article class="card">
+  <h1>{{ project.title }}</h1>
+  <p class="meta">
+    <span class="badge">{{ project.get_status_display }}</span>
+    <span class="badge">{{ project.get_pricing_type_display }}</span>
+  </p>
+
+  <h2>توضیحات</h2>
+  <p style="white-space: pre-line">{{ project.description }}</p>
+
+  <dl class="details">
+    <dt>کارفرما</dt>
+    <dd>{{ project.employer.first_name }} {{ project.employer.last_name }}</dd>
+
+    <dt>{% if project.pricing_type == "hourly" %}نرخ ساعتی{% else %}بودجه{% endif %}</dt>
+    <dd>{{ project.budget|floatformat:"0g" }} تومان</dd>
+
+    <dt>مهلت تحویل</dt>
+    <dd>{% if project.deadline %}{{ project.deadline|date:"Y/m/d" }}{% else %}ثبت نشده{% endif %}</dd>
+
+    <dt>تاریخ انتشار</dt>
+    <dd>{{ project.created_at|date:"Y/m/d" }}</dd>
+
+    <dt>دسته‌بندی‌ها</dt>
+    <dd>{% for c in project.categories.all %}<span class="tag">{{ c.title }}</span>{% empty %}—{% endfor %}</dd>
+
+    <dt>مهارت‌های موردنیاز</dt>
+    <dd>{% for s in project.skills.all %}<span class="tag tag-skill">{{ s.name }}</span>{% empty %}—{% endfor %}</dd>
+  </dl>
+
+  <p><a href="{% url 'projects:list' %}">← بازگشت به فهرست</a></p>
+</article>
+{% endblock %}

@@ -14,7 +14,7 @@
       <ul class="nav-links">
         {% block nav_links %}
         {% if user.is_authenticated %}
-          {# لینک‌های projects / proposals / profile در مرحله‌های بعد اضافه می‌شن #}
+          <li><a href="{% url 'projects:list' %}">پروژه‌ها</a></li>
         {% endif %}
         {% endblock %}
       </ul>

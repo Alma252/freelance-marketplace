@@ -35,3 +35,13 @@ a { color: var(--primary); }
 .inline-form { display: inline; margin: 0; }
 .btn-link { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; text-decoration: underline; font: inherit; }
 .hero { text-align: center; }
+.filter-form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-bottom: 1rem; }
+.project-card h2 { margin: 0 0 .5rem; font-size: 1.15rem; }
+.meta { color: #5b6470; font-size: .9rem; }
+.badge { display: inline-block; padding: .1rem .5rem; border-radius: 999px; background: #eef1f5; font-size: .8rem; }
+.tag { display: inline-block; padding: .1rem .5rem; margin: .1rem; border-radius: 4px; background: #e8f0fe; font-size: .8rem; }
+.tag-skill { background: #e6f4ea; }
+.details dt { font-weight: 700; margin-top: .75rem; }
+.details dd { margin: .2rem 0 0; }
+.empty-state { text-align: center; color: #5b6470; }
+.pagination { display: flex; gap: 1rem; justify-content: center; margin: 1rem 0; }
