@@ -16,6 +16,8 @@
         {% if user.is_authenticated %}
           <li><a href="{% url 'projects:list' %}">پروژه‌ها</a></li>
         {% endif %}
+        <li><a href="{% url 'projects:create' %}">پروژه جدید</a></li>
+
         {% endblock %}
       </ul>
       <div class="nav-auth">

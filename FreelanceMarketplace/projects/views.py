@@ -5,6 +5,13 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 
 from .models import Category, Project
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from django.db import DatabaseError, transaction
+from django.shortcuts import redirect
+
+from accounts.models import is_admin
+from .forms import ProjectForm
 
 
 @login_required
@@ -56,3 +63,86 @@ def project_detail(request, pk):
         "projects/project_detail.html",
         {"project": project, "is_owner": is_owner},
     )
+
+EDITABLE_STATUSES = (Project.Status.DRAFT, Project.Status.OPEN)
+def _save_project(form, user, project=None, publish=False):
+    data = form.cleaned_data
+    with transaction.atomic():
+        if project is None:
+            project = Project(employer=user)
+        project.title = data["title"]
+        project.description = data["description"]
+        project.pricing_type = data["pricing_type"]
+        project.budget = data["budget"]
+        project.deadline = data["deadline"]
+        if publish:
+            project.status = Project.Status.OPEN
+        elif project.pk is None:
+            project.status = Project.Status.DRAFT
+        project.save()
+        project.categories.set(data["categories"])
+        project.skills.set(data["skills"])
+    return project
+
+
+@login_required
+def project_create(request):
+    if is_admin(request.user):
+        raise PermissionDenied("مدیر اجازه‌ی ثبت پروژه ندارد.")
+
+    if request.method == "POST":
+        form = ProjectForm(request.POST)
+        if form.is_valid():
+            publish = request.POST.get("action") == "publish"
+            try:
+                project = _save_project(form, request.user, publish=publish)
+            except DatabaseError:
+                messages.error(request, "ذخیره‌ی پروژه ناموفق بود. دوباره تلاش کنید.")
+            else:
+                messages.success(
+                    request,
+                    "پروژه منتشر شد." if publish else "پروژه به‌عنوان پیش‌نویس ذخیره شد.",
+                )
+                return redirect("projects:detail", pk=project.pk)
+    else:
+        form = ProjectForm()
+    return render(request, "projects/project_form.html", {"form": form, "project": None})
+
+
+@login_required
+def project_edit(request, pk):
+    project = get_object_or_404(Project, pk=pk)
+    if project.employer_id != request.user.pk:
+        raise Http404
+    if project.status not in EDITABLE_STATUSES:
+        messages.error(request, "پروژه در این وضعیت قابل ویرایش نیست.")
+        return redirect("projects:detail", pk=project.pk)
+
+    if request.method == "POST":
+        form = ProjectForm(request.POST)
+        if form.is_valid():
+            publish = request.POST.get("action") == "publish"
+            try:
+                _save_project(form, request.user, project=project, publish=publish)
+            except DatabaseError:
+                messages.error(request, "ذخیره‌ی تغییرات ناموفق بود. دوباره تلاش کنید.")
+            else:
+                messages.success(
+                    request,
+                    "پروژه منتشر شد." if publish and project.status == Project.Status.OPEN
+                    else "تغییرات ذخیره شد.",
+                )
+                return redirect("projects:detail", pk=project.pk)
+    else:
+        form = ProjectForm(
+            initial={
+                "title": project.title,
+                "description": project.description,
+                "pricing_type": project.pricing_type,
+                "budget": project.budget,
+                "deadline": project.deadline,
+                "categories": project.categories.all(),
+                "skills": project.skills.all(),
+            }
+        )
+    return render(request, "projects/project_form.html", {"form": form, "project": project})

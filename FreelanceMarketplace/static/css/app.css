@@ -45,3 +45,8 @@ a { color: var(--primary); }
 .details dd { margin: .2rem 0 0; }
 .empty-state { text-align: center; color: #5b6470; }
 .pagination { display: flex; gap: 1rem; justify-content: center; margin: 1rem 0; }
+.field { margin-bottom: 1rem; }
+.field label { display: block; font-weight: 600; margin-bottom: .25rem; }
+.field-error { color: #b3261e; margin: .25rem 0 0; font-size: .9rem; }
+.form-actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.btn[disabled] { opacity: .6; cursor: not-allowed; }

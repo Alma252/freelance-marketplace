@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{% if project %}ویرایش پروژه{% else %}پروژه جدید{% endif %}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{% if project %}ویرایش پروژه{% else %}ثبت پروژه جدید{% endif %}</h1>
+
+  <form method="post" novalidate id="project-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-error">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    {% for field in form %}
+      <div class="field" {% if field.name == "budget" %}id="budget-field"{% endif %}>
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for e in field.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+      </div>
+    {% endfor %}
+
+    <div class="form-actions">
+      <button type="submit" name="action" value="draft" class="btn btn-secondary">ذخیره به‌عنوان پیش‌نویس</button>
+      <button type="submit" name="action" value="publish" class="btn">انتشار</button>
+      <a href="{% if project %}{% url 'projects:detail' project.pk %}{% else %}{% url 'projects:list' %}{% endif %}">انصراف</a>
+    </div>
+  </form>
+</section>
+
+<script>
+  (function () {
+    var form = document.getElementById("project-form");
+    var label = document.querySelector("#budget-field label");
+    function update() {
+      var type = form.querySelector('input[name="pricing_type"]:checked');
+      label.textContent = type && type.value === "hourly"
+        ? "نرخ ساعتی (تومان)" : "بودجه ثابت (تومان)";
+    }
+    form.addEventListener("change", function (e) {
+      if (e.target.name === "pricing_type") update();
+    });
+    update();
+
+    // جلوگیری از ارسال تکراری + نمایش وضعیت Loading
+    form.addEventListener("submit", function (e) {
+      if (form.dataset.submitting) { e.preventDefault(); return; }
+      form.dataset.submitting = "1";
+      var btn = e.submitter;
+      form.querySelectorAll('button[type="submit"]').forEach(function (b) {
+        b.disabled = true;
+      });
+      if (btn) {
+        // مقدار دکمه‌ی غیرفعال ارسال نمی‌شود؛ پس در فیلد مخفی می‌گذاریم
+        var h = document.createElement("input");
+        h.type = "hidden"; h.name = "action"; h.value = btn.value;
+        form.appendChild(h);
+        btn.textContent = "در حال ارسال...";
+      }
+    });
+  })();
+</script>
+{% endblock %}

@@ -71,3 +71,26 @@ class User(AbstractBaseUser):
 
     def __str__(self):
         return self.email
+
+class Admin(models.Model):
+    user = models.OneToOneField(
+        User,
+        primary_key=True,
+        on_delete=models.DO_NOTHING,
+        db_column="user_id",
+        related_name="admin_record",
+    )
+    granted_at = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = "admins"
+
+
+def is_admin(user):
+    """True if the (authenticated) user has a row in the `admins` table."""
+    return bool(
+        user
+        and user.is_authenticated
+        and Admin.objects.filter(user_id=user.pk).exists()
+    )

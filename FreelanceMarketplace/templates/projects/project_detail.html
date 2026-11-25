@@ -30,7 +30,9 @@
     <dt>مهارت‌های موردنیاز</dt>
     <dd>{% for s in project.skills.all %}<span class="tag tag-skill">{{ s.name }}</span>{% empty %}—{% endfor %}</dd>
   </dl>
-
+    {% if is_owner and project.status == "draft" or is_owner and project.status == "open" %}
+    <p><a class="btn" href="{% url 'projects:edit' project.pk %}">ویرایش پروژه</a></p>
+    {% endif %}
   <p><a href="{% url 'projects:list' %}">← بازگشت به فهرست</a></p>
 </article>
 {% endblock %}
