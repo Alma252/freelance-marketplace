@@ -50,3 +50,4 @@ a { color: var(--primary); }
 .field-error { color: #b3261e; margin: .25rem 0 0; font-size: .9rem; }
 .form-actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
 .btn[disabled] { opacity: .6; cursor: not-allowed; }
+.page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }

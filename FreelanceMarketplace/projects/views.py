@@ -12,6 +12,8 @@ from django.shortcuts import redirect
 
 from accounts.models import is_admin
 from .forms import ProjectForm
+from django.db.models import Count
+from django.views.decorators.http import require_POST
 
 
 @login_required
@@ -146,3 +148,37 @@ def project_edit(request, pk):
             }
         )
     return render(request, "projects/project_form.html", {"form": form, "project": project})
+
+
+@login_required
+def my_projects(request):
+    projects = (
+        Project.objects.filter(employer=request.user)
+        .annotate(
+            proposal_count=Count(
+                "proposals",
+                filter=~Q(proposals__status="withdrawn"),
+            )
+        )
+        .order_by("-created_at")
+    )
+    return render(request, "projects/my_projects.html", {"projects": projects})
+
+
+@login_required
+@require_POST
+def project_publish(request, pk):
+    project = get_object_or_404(Project, pk=pk)
+    if project.employer_id != request.user.pk:
+        raise Http404
+    if project.status != Project.Status.DRAFT:
+        messages.error(request, "فقط پیش‌نویس قابل انتشار است.")
+        return redirect("projects:mine")
+    try:
+        project.status = Project.Status.OPEN
+        project.save(update_fields=["status"])
+    except DatabaseError:
+        messages.error(request, "انتشار پروژه ناموفق بود. دوباره تلاش کنید.")
+    else:
+        messages.success(request, "پروژه منتشر شد.")
+    return redirect("projects:mine")

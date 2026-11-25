@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}پروژه‌های من{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>پروژه‌های من</h1>
+  <a class="btn" href="{% url 'projects:create' %}">پروژه جدید</a>
+</div>
+
+{% for p in projects %}
+  <article class="card project-card">
+    <h2><a href="{% url 'projects:detail' p.pk %}">{{ p.title }}</a></h2>
+    <p class="meta">
+      <span class="badge">{{ p.get_status_display }}</span>
+      <span class="badge">{{ p.get_pricing_type_display }}</span>
+      · {{ p.budget|floatformat:"0g" }} تومان
+      · {{ p.created_at|date:"Y/m/d" }}
+    </p>
+    <p>تعداد پیشنهادهای دریافتی: <strong>{{ p.proposal_count }}</strong></p>
+    <div class="form-actions">
+      <a href="{% url 'projects:detail' p.pk %}">جزئیات</a>
+      {% if p.status == "draft" or p.status == "open" %}
+        <a href="{% url 'projects:edit' p.pk %}">ویرایش</a>
+      {% endif %}
+      {% if p.status == "draft" %}
+        <form method="post" action="{% url 'projects:publish' p.pk %}" class="inline-form">
+          {% csrf_token %}
+          <button type="submit" class="btn">انتشار</button>
+        </form>
+      {% endif %}
+      {# لینک «مشاهده پیشنهادها» در مرحله ۸ اضافه می‌شود #}
+    </div>
+  </article>
+{% empty %}
+  <div class="card empty-state">
+    <p>هنوز پروژه‌ای ثبت نکرده‌اید.</p>
+    <p><a class="btn" href="{% url 'projects:create' %}">ثبت اولین پروژه</a></p>
+  </div>
+{% endfor %}
+{% endblock %}
