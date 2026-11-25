@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}پیشنهادهای من{% endblock %}
+{% block content %}
+<h1>پیشنهادهای من</h1>
+
+{% for p in proposals %}
+  <article class="card project-card">
+    <h2><a href="{% url 'projects:detail' p.project.pk %}">{{ p.project.title }}</a></h2>
+    <p class="meta">
+      <span class="badge badge-{{ p.status }}">{{ p.get_status_display }}</span>
+      {% if p.project.pricing_type == "hourly" %}نرخ پیشنهادی{% else %}مبلغ پیشنهادی{% endif %}:
+      {{ p.amount|floatformat:"0g" }} تومان
+      · {{ p.created_at|date:"Y/m/d" }}
+    </p>
+    <div class="form-actions">
+      <a href="{% url 'projects:detail' p.project.pk %}">مشاهده پروژه</a>
+      {% if p.status == "pending" %}
+        <form method="post" action="{% url 'proposals:withdraw' p.pk %}" class="inline-form"
+              onsubmit="return confirm('پیشنهاد پس گرفته شود؟ امکان ارسال مجدد وجود ندارد.');">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-secondary">انصراف از پیشنهاد</button>
+        </form>
+      {% endif %}
+    </div>
+  </article>
+{% empty %}
+  <div class="card empty-state">
+    <p>هنوز پیشنهادی ارسال نکرده‌اید.</p>
+    <p><a class="btn" href="{% url 'projects:list' %}">مشاهده پروژه‌ها</a></p>
+  </div>
+{% endfor %}
+{% endblock %}

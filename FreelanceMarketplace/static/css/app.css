@@ -51,3 +51,7 @@ a { color: var(--primary); }
 .form-actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
 .btn[disabled] { opacity: .6; cursor: not-allowed; }
 .page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
+.badge-pending { background: #fff4d6; }
+.badge-accepted { background: #d9f2e0; }
+.badge-rejected { background: #fde0de; }
+.badge-withdrawn { background: #e5e7eb; }

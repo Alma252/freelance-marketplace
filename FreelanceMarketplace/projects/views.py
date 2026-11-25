@@ -14,6 +14,7 @@ from accounts.models import is_admin
 from .forms import ProjectForm
 from django.db.models import Count
 from django.views.decorators.http import require_POST
+from proposals.models import Proposal
 
 
 @login_required
@@ -60,10 +61,18 @@ def project_detail(request, pk):
     is_owner = project.employer_id == request.user.pk
     if project.status != Project.Status.OPEN and not is_owner:
         raise Http404
+    existing = None
+    if not is_owner and not is_admin(request.user):
+        existing = Proposal.objects.filter(project=project, freelancer=request.user).first()
     return render(
         request,
         "projects/project_detail.html",
-        {"project": project, "is_owner": is_owner},
+        {
+            "project": project,
+            "is_owner": is_owner,
+            "existing_proposal": existing,
+            "user_is_admin": is_admin(request.user),
+        },
     )
 
 EDITABLE_STATUSES = (Project.Status.DRAFT, Project.Status.OPEN)

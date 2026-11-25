@@ -33,6 +33,15 @@
     {% if is_owner and project.status == "draft" or is_owner and project.status == "open" %}
     <p><a class="btn" href="{% url 'projects:edit' project.pk %}">ویرایش پروژه</a></p>
     {% endif %}
+
+      {% if project.status == "open" and not is_owner and not user_is_admin %}
+        {% if existing_proposal %}
+          <p class="alert alert-info">قبلاً پیشنهاد داده‌اید ({{ existing_proposal.get_status_display }}).
+            <a href="{% url 'proposals:mine' %}">پیشنهادهای من</a></p>
+        {% else %}
+          <p><a class="btn" href="{% url 'proposals:submit' project.pk %}">ارسال پیشنهاد</a></p>
+        {% endif %}
+      {% endif %}
   <p><a href="{% url 'projects:list' %}">← بازگشت به فهرست</a></p>
 </article>
 {% endblock %}
