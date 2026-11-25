@@ -1,3 +1,54 @@
-from django.shortcuts import render
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.db import DatabaseError, transaction
+from django.shortcuts import redirect, render
 
-# Create your views here.
+from accounts.models import is_admin
+
+from .forms import ProfileForm
+from .models import Profile
+
+
+@login_required
+def profile_view(request):
+    user = request.user
+    if is_admin(user):
+        raise PermissionDenied("مدیر پروفایل ندارد.")
+
+    profile = Profile.objects.filter(user=user).first()
+
+    if request.method == "POST":
+        form = ProfileForm(request.POST)
+        if form.is_valid():
+            d = form.cleaned_data
+            try:
+                with transaction.atomic():
+                    user.first_name = d["first_name"]
+                    user.last_name = d["last_name"]
+                    user.save(update_fields=["first_name", "last_name"])
+
+                    if profile is None:
+                        profile = Profile(user=user)
+                    profile.professional_title = d["professional_title"] or None
+                    profile.bio = d["bio"] or None
+                    profile.location = d["location"] or None
+                    profile.save()
+                    profile.skills.set(d["skills"])
+            except DatabaseError:
+                messages.error(request, "ذخیره‌ی پروفایل ناموفق بود. دوباره تلاش کنید.")
+            else:
+                messages.success(request, "پروفایل با موفقیت ذخیره شد.")
+                return redirect("profiles:me")
+    else:
+        form = ProfileForm(
+            initial={
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "professional_title": profile.professional_title if profile else "",
+                "bio": profile.bio if profile else "",
+                "location": profile.location if profile else "",
+                "skills": profile.skills.all() if profile else [],
+            }
+        )
+    return render(request, "profiles/profile.html", {"form": form})

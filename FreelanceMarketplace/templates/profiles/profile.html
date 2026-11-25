@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}پروفایل من{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>پروفایل من</h1>
+
+  <form method="post" novalidate id="profile-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-error">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <div class="field">
+      <label>ایمیل</label>
+      <input type="email" value="{{ user.email }}" disabled>
+    </div>
+
+    {% for field in form %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for e in field.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+      </div>
+    {% endfor %}
+
+    <div class="form-actions">
+      <button type="submit" class="btn" id="save-btn">ذخیره</button>
+    </div>
+  </form>
+</section>
+
+<script>
+  document.getElementById("profile-form").addEventListener("submit", function (e) {
+    var form = e.target;
+    if (form.dataset.submitting) { e.preventDefault(); return; }
+    form.dataset.submitting = "1";
+    var btn = document.getElementById("save-btn");
+    btn.disabled = true;
+    btn.textContent = "در حال ذخیره...";
+  });
+</script>
+{% endblock %}

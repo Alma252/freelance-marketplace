@@ -16,10 +16,12 @@
         {% if user.is_authenticated %}
           <li><a href="{% url 'projects:list' %}">پروژه‌ها</a></li>
         {% endif %}
-        <li><a href="{% url 'projects:create' %}">پروژه جدید</a></li>
-
-        <li><a href="{% url 'projects:mine' %}">پروژه‌های من</a></li>
-        <li><a href="{% url 'proposals:mine' %}">پیشنهادهای من</a></li>
+        {% if not user_is_admin %}
+          <li><a href="{% url 'projects:create' %}">پروژه جدید</a></li>
+          <li><a href="{% url 'projects:mine' %}">پروژه‌های من</a></li>
+          <li><a href="{% url 'proposals:mine' %}">پیشنهادهای من</a></li>
+          <li><a href="{% url 'profiles:me' %}">پروفایل</a></li>
+        {% endif %}
 
         {% endblock %}
       </ul>
