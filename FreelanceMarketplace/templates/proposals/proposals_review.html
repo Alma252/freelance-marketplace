@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}پیشنهادهای دریافتی{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>پیشنهادهای «{{ project.title }}»</h1>
+  <span class="badge">{{ project.get_status_display }}</span>
+</div>
+
+{% for p in proposals %}
+  <article class="card project-card">
+    <h2>{{ p.freelancer.first_name }} {{ p.freelancer.last_name }}</h2>
+    {% if p.profile_obj and p.profile_obj.professional_title %}
+      <p class="meta">{{ p.profile_obj.professional_title }}</p>
+    {% endif %}
+    <p>
+      {% for s in p.skill_list %}<span class="tag tag-skill">{{ s.name }}</span>{% empty %}<span class="meta">مهارتی ثبت نشده</span>{% endfor %}
+    </p>
+    <p class="meta">
+      <span class="badge badge-{{ p.status }}">{{ p.get_status_display }}</span>
+      {% if project.pricing_type == "hourly" %}نرخ{% else %}مبلغ{% endif %}:
+      {{ p.amount|floatformat:"0g" }} تومان
+      {% if p.estimated_days %}· {{ p.estimated_days }} روز{% endif %}
+      {% if p.estimated_hours %}· {{ p.estimated_hours|floatformat:"-2" }} ساعت{% endif %}
+      · {{ p.created_at|date:"Y/m/d" }}
+    </p>
+    <p style="white-space: pre-line">{{ p.cover_letter }}</p>
+
+    {% if p.status == "pending" and project.status == "open" %}
+      <div class="form-actions">
+        <form method="post" action="{% url 'proposals:accept' p.pk %}" class="inline-form"
+              onsubmit="return confirm('این پیشنهاد پذیرفته شود؟ بقیه‌ی پیشنهادهای در انتظار رد می‌شوند.');">
+          {% csrf_token %}
+          <button type="submit" class="btn">پذیرش</button>
+        </form>
+        <form method="post" action="{% url 'proposals:reject' p.pk %}" class="inline-form">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-secondary">رد</button>
+        </form>
+      </div>
+    {% endif %}
+  </article>
+{% empty %}
+  <div class="card empty-state"><p>هنوز پیشنهادی دریافت نکرده‌اید.</p></div>
+{% endfor %}
+
+<p><a href="{% url 'projects:mine' %}">← پروژه‌های من</a></p>
+{% endblock %}

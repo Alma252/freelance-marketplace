@@ -59,7 +59,10 @@ def project_detail(request, pk):
         pk=pk,
     )
     is_owner = project.employer_id == request.user.pk
-    if project.status != Project.Status.OPEN and not is_owner:
+    has_proposal = Proposal.objects.filter(
+        project=project, freelancer=request.user
+    ).exists()
+    if project.status != Project.Status.OPEN and not is_owner and not has_proposal:
         raise Http404
     existing = None
     if not is_owner and not is_admin(request.user):

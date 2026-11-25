@@ -27,7 +27,9 @@
           <button type="submit" class="btn">انتشار</button>
         </form>
       {% endif %}
-      {# لینک «مشاهده پیشنهادها» در مرحله ۸ اضافه می‌شود #}
+      {% if p.status != "draft" %}
+        <a href="{% url 'proposals:review' p.pk %}">مشاهده پیشنهادها</a>
+      {% endif %}
     </div>
   </article>
 {% empty %}

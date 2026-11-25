@@ -83,3 +83,77 @@ def proposal_withdraw(request, pk):
     else:
         messages.success(request, "پیشنهاد شما پس گرفته شد.")
     return redirect("proposals:mine")
+
+@login_required
+def proposals_review(request, project_id):
+    project = get_object_or_404(Project, pk=project_id)
+    if project.employer_id != request.user.pk:
+        raise Http404
+    proposals = (
+        Proposal.objects.filter(project=project)
+        .select_related("freelancer", "freelancer__profile")
+        .order_by("-created_at")
+    )
+    # مهارت‌های هر فریلنسر (در صورت داشتن پروفایل)
+    for p in proposals:
+        profile = getattr(p.freelancer, "profile", None) if hasattr(p.freelancer, "profile") else None
+        p.profile_obj = profile
+        p.skill_list = list(profile.skills.all()) if profile else []
+    return render(
+        request,
+        "proposals/proposals_review.html",
+        {"project": project, "proposals": proposals},
+    )
+
+
+@login_required
+@require_POST
+def proposal_accept(request, pk):
+    proposal = get_object_or_404(Proposal, pk=pk)
+    project_id = proposal.project_id
+    try:
+        with transaction.atomic():
+            project = Project.objects.select_for_update().get(pk=project_id)
+            if project.employer_id != request.user.pk:
+                raise Http404
+            proposal = Proposal.objects.select_for_update().get(pk=pk)
+            if project.status != Project.Status.OPEN:
+                messages.error(request, "این پروژه دیگر باز نیست.")
+                return redirect("proposals:review", project_id=project_id)
+            if proposal.status != Proposal.Status.PENDING:
+                messages.error(request, "فقط پیشنهاد در انتظار قابل پذیرش است.")
+                return redirect("proposals:review", project_id=project_id)
+
+            proposal.status = Proposal.Status.ACCEPTED
+            proposal.save(update_fields=["status"])
+            Project.objects.filter(pk=project_id).update(
+                status=Project.Status.IN_PROGRESS
+            )
+            Proposal.objects.filter(
+                project_id=project_id, status=Proposal.Status.PENDING
+            ).exclude(pk=pk).update(status=Proposal.Status.REJECTED)
+    except (IntegrityError, DatabaseError):
+        messages.error(request, "پذیرش پیشنهاد ناموفق بود. دوباره تلاش کنید.")
+    else:
+        messages.success(request, "پیشنهاد پذیرفته شد و پروژه در حال انجام است.")
+    return redirect("proposals:review", project_id=project_id)
+
+
+@login_required
+@require_POST
+def proposal_reject(request, pk):
+    proposal = get_object_or_404(Proposal, pk=pk)
+    project = proposal.project
+    if project.employer_id != request.user.pk:
+        raise Http404
+    if proposal.status != Proposal.Status.PENDING:
+        messages.error(request, "فقط پیشنهاد در انتظار قابل رد است.")
+        return redirect("proposals:review", project_id=project.pk)
+    try:
+        proposal.status = Proposal.Status.REJECTED
+        proposal.save(update_fields=["status"])
+    except DatabaseError:
+        messages.error(request, "رد پیشنهاد ناموفق بود. دوباره تلاش کنید.")
+    else:
+        messages.success(request, "پیشنهاد رد شد.")
+    return redirect("proposals:review", project_id=project.pk)
