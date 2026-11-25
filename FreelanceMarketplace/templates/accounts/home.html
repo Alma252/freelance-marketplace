@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card hero">
+  <h1>به Marketplace Freelance خوش آمدید</h1>
+  <p>پروژه ثبت کنید، پیشنهاد بدهید و کارتان را به بهترین فریلنسرها بسپارید.</p>
+  {% if user.is_authenticated %}
+    <p>سلام {{ user.first_name }}، از منوی بالا ادامه دهید.</p>
+  {% else %}
+    <p>
+      <a class="btn" href="{% url 'accounts:signup' %}">ثبت‌نام</a>
+      <a class="btn btn-secondary" href="{% url 'accounts:login' %}">ورود</a>
+    </p>
+  {% endif %}
+</section>
+{% endblock %}

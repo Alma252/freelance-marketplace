@@ -10,15 +10,13 @@ from .forms import SignUpForm
 
 
 def home(request):
-    """The site root sends people to the right page."""
-    if request.user.is_authenticated:
-        return redirect("accounts:welcome")
-    return redirect("accounts:login")
+    """Public landing page."""
+    return render(request, "accounts/home.html")
 
 
 def signup(request):
     if request.user.is_authenticated:
-        return redirect("accounts:welcome")
+        return redirect("accounts:home")
 
     if request.method == "POST":
         form = SignUpForm(request.POST)

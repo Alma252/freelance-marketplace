@@ -8,6 +8,30 @@
   <script src="{% static 'js/password-toggle.js' %}" defer></script>
 </head>
 <body>
+  <header class="site-header">
+    <nav class="navbar" aria-label="منوی اصلی">
+      <a class="brand" href="{% url 'accounts:home' %}">Marketplace Freelance</a>
+      <ul class="nav-links">
+        {% block nav_links %}
+        {% if user.is_authenticated %}
+          {# لینک‌های projects / proposals / profile در مرحله‌های بعد اضافه می‌شن #}
+        {% endif %}
+        {% endblock %}
+      </ul>
+      <div class="nav-auth">
+        {% if user.is_authenticated %}
+          <span class="nav-user">{{ user.first_name }} {{ user.last_name }}</span>
+          <form method="post" action="{% url 'accounts:logout' %}" class="inline-form">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-link">خروج</button>
+          </form>
+        {% else %}
+          <a href="{% url 'accounts:login' %}">ورود</a>
+          <a class="btn" href="{% url 'accounts:signup' %}">ثبت‌نام</a>
+        {% endif %}
+      </div>
+    </nav>
+  </header>
   <main>
     {% if messages %}
       {% for message in messages %}

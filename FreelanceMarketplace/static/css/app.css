@@ -27,3 +27,11 @@ a { color: var(--primary); }
 .toggle-password { background: #e5e7eb; color: var(--text); border: 0; border-radius: 8px; padding: 0 .9rem; font: inherit; cursor: pointer; }
 .toggle-password:hover { background: #d1d5db; }
 .toggle-password:focus { outline: 3px solid #93c5fd; outline-offset: 1px; }
+.site-header { background: #fff; border-bottom: 1px solid #e3e6ea; }
+.navbar { max-width: 1100px; margin: 0 auto; padding: .6rem 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.brand { font-weight: 700; text-decoration: none; color: inherit; }
+.nav-links { display: flex; flex-wrap: wrap; gap: 1rem; list-style: none; margin: 0; padding: 0; flex: 1; }
+.nav-auth { display: flex; align-items: center; gap: .75rem; }
+.inline-form { display: inline; margin: 0; }
+.btn-link { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; text-decoration: underline; font: inherit; }
+.hero { text-align: center; }
