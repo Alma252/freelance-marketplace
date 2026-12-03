@@ -3,10 +3,12 @@
 {% block content %}
 <h1>پروژه‌های باز</h1>
 
-<form method="get" class="filter-form">
-  <div class="field">
+<form method="get" class="filter-form" id="filter-form" action="{% url 'projects:list' %}">
+  <div class="field autocomplete">
     <label for="q">جست‌وجو</label>
-    <input type="search" id="q" name="q" value="{{ q }}" placeholder="عنوان یا توضیحات">
+    <input type="search" id="q" name="q" value="{{ q }}" placeholder="عنوان یا توضیحات"
+           autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggest-box">
+    <ul id="suggest-box" class="suggest-box" role="listbox" hidden></ul>
   </div>
   <div class="field">
     <label for="category">دسته‌بندی</label>
@@ -18,42 +20,110 @@
     </select>
   </div>
   <button type="submit" class="btn">اعمال</button>
-  {% if q or selected_category %}<a href="{% url 'projects:list' %}">پاک‌کردن فیلتر</a>{% endif %}
+  <a href="{% url 'projects:list' %}">پاک‌کردن فیلتر</a>
 </form>
 
-{% for p in page %}
-  <article class="card project-card">
-    <h2><a href="{% url 'projects:detail' p.pk %}">{{ p.title }}</a></h2>
-    <p>{{ p.description|truncatechars:160 }}</p>
-    <p class="meta">
-      <span class="badge">{{ p.get_pricing_type_display }}</span>
-      {% if p.pricing_type == "hourly" %}
-        نرخ ساعتی: {{ p.budget|floatformat:"0g" }} تومان
-      {% else %}
-        بودجه: {{ p.budget|floatformat:"0g" }} تومان
-      {% endif %}
-      · {{ p.created_at|date:"Y/m/d" }}
-    </p>
-    <p>
-      {% for c in p.categories.all %}<span class="tag">{{ c.title }}</span>{% endfor %}
-      {% for s in p.skills.all %}<span class="tag tag-skill">{{ s.name }}</span>{% endfor %}
-    </p>
-  </article>
-{% empty %}
-  <div class="card empty-state">
-    <p>پروژه‌ای با این مشخصات پیدا نشد.</p>
-  </div>
-{% endfor %}
+<p id="results-loading" class="meta" hidden>در حال جست‌وجو...</p>
+<div id="results" aria-live="polite">
+  {% include "projects/_project_results.html" %}
+</div>
 
-{% if page.paginator.num_pages > 1 %}
-<nav class="pagination" aria-label="صفحه‌بندی">
-  {% if page.has_previous %}
-    <a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.previous_page_number }}">قبلی</a>
-  {% endif %}
-  <span>صفحه {{ page.number }} از {{ page.paginator.num_pages }}</span>
-  {% if page.has_next %}
-    <a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.next_page_number }}">بعدی</a>
-  {% endif %}
-</nav>
-{% endif %}
+<script>
+  (function () {
+    var form = document.getElementById("filter-form");
+    var input = document.getElementById("q");
+    var select = document.getElementById("category");
+    var box = document.getElementById("suggest-box");
+    var results = document.getElementById("results");
+    var loading = document.getElementById("results-loading");
+    var suggestUrl = "{% url 'projects:suggest' %}";
+    var timer = null, resultsCtl = null, suggestCtl = null, active = -1;
+
+    function debounce(fn, ms) {
+      return function () {
+        var args = arguments;
+        clearTimeout(timer);
+        timer = setTimeout(function () { fn.apply(null, args); }, ms);
+      };
+    }
+
+    function loadResults() {
+      if (resultsCtl) resultsCtl.abort();
+      resultsCtl = new AbortController();
+      var params = new URLSearchParams(new FormData(form));
+      loading.hidden = false;
+      fetch(form.action + "?" + params.toString(), {
+        headers: { "X-Requested-With": "fetch" },
+        signal: resultsCtl.signal,
+        credentials: "same-origin"
+      })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (html) {
+          results.innerHTML = html;
+          loading.hidden = true;
+          history.replaceState(null, "", form.action + "?" + params.toString());
+        })
+        .catch(function (e) {
+          if (e.name === "AbortError") return;
+          loading.hidden = true;
+          results.innerHTML = '<div class="card empty-state"><p>خطا در دریافت نتایج. دوباره تلاش کنید.</p></div>';
+        });
+    }
+
+    function hideBox() {
+      box.hidden = true; box.innerHTML = ""; active = -1;
+      input.setAttribute("aria-expanded", "false");
+    }
+
+    function loadSuggestions() {
+      var q = input.value.trim();
+      if (q.length < 2) { hideBox(); return; }
+      if (suggestCtl) suggestCtl.abort();
+      suggestCtl = new AbortController();
+      fetch(suggestUrl + "?q=" + encodeURIComponent(q), {
+        signal: suggestCtl.signal, credentials: "same-origin"
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          box.innerHTML = "";
+          active = -1;
+          if (!data.suggestions.length) { hideBox(); return; }
+          data.suggestions.forEach(function (t) {
+            var li = document.createElement("li");
+            li.setAttribute("role", "option");
+            li.textContent = t;          // textContent: امن در برابر XSS
+            li.addEventListener("mousedown", function (e) {
+              e.preventDefault();
+              input.value = t; hideBox(); loadResults();
+            });
+            box.appendChild(li);
+          });
+          box.hidden = false;
+          input.setAttribute("aria-expanded", "true");
+        })
+        .catch(function () {});
+    }
+
+    var onType = debounce(function () { loadResults(); loadSuggestions(); }, 300);
+    input.addEventListener("input", onType);
+    select.addEventListener("change", loadResults);
+    form.addEventListener("submit", function (e) { e.preventDefault(); hideBox(); loadResults(); });
+
+    // قابل‌استفاده با صفحه‌کلید
+    input.addEventListener("keydown", function (e) {
+      var items = box.querySelectorAll("li");
+      if (box.hidden || !items.length) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        active = e.key === "ArrowDown" ? (active + 1) % items.length
+                                       : (active - 1 + items.length) % items.length;
+        items.forEach(function (li, i) { li.classList.toggle("active", i === active); });
+      } else if (e.key === "Enter" && active >= 0) {
+        e.preventDefault();
+        input.value = items[active].textContent; hideBox(); loadResults();
+      } else if (e.key === "Escape") { hideBox(); }
+    });
+    input.addEventListener("blur", hideBox);
+  })();
+</script>
 {% endblock %}

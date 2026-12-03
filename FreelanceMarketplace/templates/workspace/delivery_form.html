@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}تحویل کار: {{ project.title }}{% endblock %}
+{% block content %}
+<section>
+  <h1>تحویل کار: {{ project.title }}</h1>
+
+  {% if last_revision %}
+    <div class="alert alert-warning">
+      <strong>درخواست اصلاح کارفرما:</strong>
+      <p>{{ last_revision.description|linebreaksbr }}</p>
+    </div>
+  {% endif %}
+
+  <p>حداکثر حجم فایل: {{ max_mb }} مگابایت. پسوندهای مجاز: {{ allowed_extensions|join:"، " }}</p>
+
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="field">
+        {{ field.label_tag }}
+        {{ field }}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    <button type="submit" class="btn">ثبت تحویل</button>
+    <a href="{% url 'workspace:detail' project.pk %}">بازگشت</a>
+  </form>
+</section>
+{% endblock %}

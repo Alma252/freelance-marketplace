@@ -34,6 +34,10 @@
     <p><a class="btn" href="{% url 'projects:edit' project.pk %}">ویرایش پروژه</a></p>
     {% endif %}
 
+    {% if can_open_workspace %}
+      <a class="btn" href="{% url 'workspace:detail' project.pk %}">ورود به فضای کاری</a>
+    {% endif %}
+
       {% if project.status == "open" and not is_owner and not user_is_admin %}
         {% if existing_proposal %}
           <p class="alert alert-info">قبلاً پیشنهاد داده‌اید ({{ existing_proposal.get_status_display }}).

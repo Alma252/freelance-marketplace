@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}فضاهای کاری من{% endblock %}
+{% block content %}
+<section>
+  <h1>فضاهای کاری من</h1>
+  {% for p in projects %}
+    <article class="card">
+      <h2><a href="{% url 'workspace:detail' p.pk %}">{{ p.title }}</a></h2>
+      <p>
+        وضعیت: <span class="status status-{{ p.status }}">{{ p.get_status_display }}</span>
+        | نقش شما: {% if p.is_employer %}کارفرما{% else %}فریلنسر{% endif %}
+        {% if p.unread %}| <span class="badge">{{ p.unread }} پیام خوانده‌نشده</span>{% endif %}
+      </p>
+    </article>
+  {% empty %}
+    <p>هنوز در هیچ فضای کاری‌ای عضو نیستید.</p>
+  {% endfor %}
+</section>
+{% endblock %}

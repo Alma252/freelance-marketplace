@@ -37,6 +37,8 @@ class Project(models.Model):
         DRAFT = "draft", "پیش‌نویس"
         OPEN = "open", "باز"
         IN_PROGRESS = "in_progress", "در حال انجام"
+        SUBMITTED = "submitted", "تحویل‌داده‌شده"
+        REQUESTED_REVISION = "requested_revision", "نیازمند اصلاح"
         COMPLETED = "completed", "تکمیل‌شده"
         CANCELLED = "cancelled", "لغوشده"
 

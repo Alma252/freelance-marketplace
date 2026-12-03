@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}پروفایل {{ target.first_name }} {{ target.last_name }}{% endblock %}
+{% block content %}
+<section>
+  <h1>{{ target.first_name }} {{ target.last_name }}</h1>
+  {% if profile.professional_title %}<p>{{ profile.professional_title }}</p>{% endif %}
+  {% if profile.location %}<p>{{ profile.location }}</p>{% endif %}
+  {% if profile.bio %}<p>{{ profile.bio|linebreaksbr }}</p>{% endif %}
+  {% if skills %}
+    <ul>{% for s in skills %}<li>{{ s.name }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  <h2>امتیاز و نظرها</h2>
+  {% if rating.count %}
+    <p>میانگین امتیاز: {{ rating.average|floatformat:1 }} از ۵ ({{ rating.count }} نظر)</p>
+  {% else %}
+    <p>هنوز نظری ثبت نشده است.</p>
+  {% endif %}
+
+  {% for r in page %}
+    <article class="review">
+      <p><strong>{{ r.reviewer.first_name }} {{ r.reviewer.last_name }}</strong>
+         — امتیاز: {{ r.rating }} از ۵ — پروژه: {{ r.project.title }}
+         <time>{{ r.created_at|date:"Y/m/d" }}</time></p>
+      <p>{{ r.comment|linebreaksbr }}</p>
+    </article>
+  {% endfor %}
+
+  {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">قبلی</a>{% endif %}
+  {% if page.has_next %}<a href="?page={{ page.next_page_number }}">بعدی</a>{% endif %}
+</section>
+{% endblock %}

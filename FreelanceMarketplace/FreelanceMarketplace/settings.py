@@ -35,6 +35,8 @@ INSTALLED_APPS = [
     "projects",
     "proposals",
     "profiles",
+    "workspace",
+     "reviews"
     ]
 
 MIDDLEWARE = [
@@ -60,6 +62,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "accounts.context_processors.role",
+                "workspace.context_processors.unread_messages",
             ],
         },
     },
@@ -116,5 +119,9 @@ USE_TZ = True
 # --- Static files -----------------------------------------------------------------
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+
+# --- Private uploads (delivery files) -- never served directly, only through a view
+PRIVATE_MEDIA_ROOT = BASE_DIR / "private_media"
+MAX_DELIVERY_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

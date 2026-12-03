@@ -21,6 +21,7 @@
           <li><a href="{% url 'projects:mine' %}">پروژه‌های من</a></li>
           <li><a href="{% url 'proposals:mine' %}">پیشنهادهای من</a></li>
           <li><a href="{% url 'profiles:me' %}">پروفایل</a></li>
+          <li><a href="{% url 'workspace:list' %}">فضاهای کاری{% if unread_message_count %} <span class="badge">{{ unread_message_count }}</span>{% endif %}</a></li>
         {% endif %}
 
         {% endblock %}

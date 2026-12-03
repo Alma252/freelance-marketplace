@@ -21,6 +21,11 @@
           <button type="submit" class="btn btn-secondary">انصراف از پیشنهاد</button>
         </form>
       {% endif %}
+
+      {% if p.status == "accepted" %}
+        <a href="{% url 'workspace:detail' p.project_id %}">فضای کاری</a>
+      {% endif %}
+
     </div>
   </article>
 {% empty %}

@@ -4,6 +4,11 @@
 <section class="card">
   <h1>پروفایل من</h1>
 
+  {% if rating.count %}
+  <p>میانگین امتیاز شما: {{ rating.average|floatformat:1 }} از ۵ ({{ rating.count }} نظر)</p>
+  {% endif %}
+  <p><a href="{% url 'profiles:public' user.pk %}">مشاهده‌ی پروفایل عمومی من</a></p>
+
   <form method="post" novalidate id="profile-form">
     {% csrf_token %}
     {% if form.non_field_errors %}

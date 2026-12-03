@@ -1,24 +1,22 @@
-from django.contrib.auth.decorators import login_required
-from django.core.paginator import Paginator
-from django.db.models import Q
-from django.http import Http404
-from django.shortcuts import get_object_or_404, render
-
-from .models import Category, Project
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.db import DatabaseError, transaction
-from django.shortcuts import redirect
+from django.db.models import Count, Exists, OuterRef, Q
+from django.http import Http404, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from accounts.models import is_admin
-from .forms import ProjectForm
-from django.db.models import Count
-from django.views.decorators.http import require_POST
 from proposals.models import Proposal
 
+from .forms import ProjectForm
+from .lifecycle import EMPLOYER, LifecycleError, transition_project
+from .models import Category, Project
 
-@login_required
-def project_list(request):
+
+def _filtered_projects(request):
     q = (request.GET.get("q") or "").strip()
     category_id = request.GET.get("category") or ""
 
@@ -31,25 +29,46 @@ def project_list(request):
         projects = projects.filter(Q(title__icontains=q) | Q(description__icontains=q))
     if category_id.isdigit():
         projects = projects.filter(categories__id=int(category_id))
-    projects = projects.distinct()
+    return (
+        projects.distinct(),
+        q,
+        int(category_id) if category_id.isdigit() else None,
+    )
 
+
+@login_required
+def project_list(request):
+    projects, q, selected_category = _filtered_projects(request)
     page = Paginator(projects, 10).get_page(request.GET.get("page"))
 
     # برای حفظ فیلترها در لینک‌های صفحه‌بندی
     params = request.GET.copy()
     params.pop("page", None)
 
-    return render(
-        request,
-        "projects/project_list.html",
-        {
-            "page": page,
-            "categories": Category.objects.all(),
-            "q": q,
-            "selected_category": int(category_id) if category_id.isdigit() else None,
-            "querystring": params.urlencode(),
-        },
+    context = {
+        "page": page,
+        "categories": Category.objects.all(),
+        "q": q,
+        "selected_category": selected_category,
+        "querystring": params.urlencode(),
+    }
+    # درخواست Live Search فقط بخش نتایج را می‌خواهد
+    if request.headers.get("X-Requested-With") == "fetch":
+        return render(request, "projects/_project_results.html", context)
+    return render(request, "projects/project_list.html", context)
+
+
+@login_required
+def project_suggest(request):
+    q = (request.GET.get("q") or "").strip()
+    if len(q) < 2:
+        return JsonResponse({"suggestions": []})
+    titles = (
+        Project.objects.filter(status=Project.Status.OPEN, title__icontains=q)
+        .order_by("-created_at")
+        .values_list("title", flat=True)[:8]
     )
+    return JsonResponse({"suggestions": list(titles)})
 
 
 @login_required
@@ -67,6 +86,16 @@ def project_detail(request, pk):
     existing = None
     if not is_owner and not is_admin(request.user):
         existing = Proposal.objects.filter(project=project, freelancer=request.user).first()
+
+    # the workspace exists once a proposal is accepted; only its two parties may open it
+    accepted_freelancer_id = (
+        Proposal.objects.filter(project=project, status=Proposal.Status.ACCEPTED)
+        .values_list("freelancer_id", flat=True)
+        .first()
+    )
+    can_open_workspace = accepted_freelancer_id is not None and (
+        is_owner or accepted_freelancer_id == request.user.pk
+    )
     return render(
         request,
         "projects/project_detail.html",
@@ -75,10 +104,14 @@ def project_detail(request, pk):
             "is_owner": is_owner,
             "existing_proposal": existing,
             "user_is_admin": is_admin(request.user),
+            "can_open_workspace": can_open_workspace,
         },
     )
 
+
 EDITABLE_STATUSES = (Project.Status.DRAFT, Project.Status.OPEN)
+
+
 def _save_project(form, user, project=None, publish=False):
     data = form.cleaned_data
     with transaction.atomic():
@@ -170,7 +203,12 @@ def my_projects(request):
             proposal_count=Count(
                 "proposals",
                 filter=~Q(proposals__status="withdrawn"),
-            )
+            ),
+            has_workspace=Exists(
+                Proposal.objects.filter(
+                    project=OuterRef("pk"), status=Proposal.Status.ACCEPTED
+                )
+            ),
         )
         .order_by("-created_at")
     )
@@ -183,14 +221,29 @@ def project_publish(request, pk):
     project = get_object_or_404(Project, pk=pk)
     if project.employer_id != request.user.pk:
         raise Http404
-    if project.status != Project.Status.DRAFT:
-        messages.error(request, "فقط پیش‌نویس قابل انتشار است.")
-        return redirect("projects:mine")
     try:
-        project.status = Project.Status.OPEN
-        project.save(update_fields=["status"])
+        transition_project(project.pk, Project.Status.OPEN, EMPLOYER)
+    except LifecycleError:
+        messages.error(request, "فقط پیش‌نویس قابل انتشار است.")
     except DatabaseError:
         messages.error(request, "انتشار پروژه ناموفق بود. دوباره تلاش کنید.")
     else:
         messages.success(request, "پروژه منتشر شد.")
+    return redirect("projects:mine")
+
+
+@login_required
+@require_POST
+def project_cancel(request, pk):
+    project = get_object_or_404(Project, pk=pk)
+    if project.employer_id != request.user.pk:
+        raise Http404
+    try:
+        transition_project(project.pk, Project.Status.CANCELLED, EMPLOYER)
+    except LifecycleError as e:
+        messages.error(request, str(e))
+    except DatabaseError:
+        messages.error(request, "لغو پروژه ناموفق بود. دوباره تلاش کنید.")
+    else:
+        messages.success(request, "پروژه لغو شد.")
     return redirect("projects:mine")

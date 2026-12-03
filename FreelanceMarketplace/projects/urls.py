@@ -11,4 +11,6 @@ urlpatterns = [
     path("projects/<int:pk>/", views.project_detail, name="detail"),
     path("my-projects/", views.my_projects, name="mine"),
     path("projects/<int:pk>/publish/", views.project_publish, name="publish"),
+    path("projects/<int:pk>/cancel/", views.project_cancel, name="cancel"),
+    path("projects/suggest/", views.project_suggest, name="suggest"),
 ]

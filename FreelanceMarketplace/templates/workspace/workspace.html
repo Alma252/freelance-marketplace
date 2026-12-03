@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}فضای کاری: {{ project.title }}{% endblock %}
+{% block content %}
+<section class="workspace">
+  <h1>{{ project.title }}</h1>
+  <p>وضعیت: <span class="status status-{{ project.status }}">{{ project.get_status_display }}</span></p>
+
+  <h2>اطلاعات پروژه</h2>
+  <p>{{ project.description|linebreaksbr }}</p>
+
+  <h2>طرفین</h2>
+  <ul>
+    <li>کارفرما: <a href="{% url 'profiles:public' employer.pk %}">{{ employer.first_name }} {{ employer.last_name }}</a></li>
+    <li>فریلنسر منتخب: <a href="{% url 'profiles:public' freelancer.pk %}">{{ freelancer.first_name }} {{ freelancer.last_name }}</a></li>
+    <li>نقش شما: {% if ws.role == "employer" %}کارفرما{% else %}فریلنسر{% endif %}</li>
+  </ul>
+
+  <h2>توافق</h2>
+  <ul>
+    <li>{% if project.pricing_type == "hourly" %}نرخ ساعتی توافق‌شده{% else %}مبلغ توافق‌شده{% endif %}: {{ proposal.amount|floatformat:2 }} تومان</li>
+    <li>زمان تخمینی: {{ proposal.estimated_days }} روز{% if proposal.estimated_hours %} ({{ proposal.estimated_hours|floatformat:"-2" }} ساعت){% endif %}</li>
+    {% if project.deadline %}<li>مهلت تحویل: {{ project.deadline }}</li>{% endif %}
+  </ul>
+
+    <section id="messages">
+    <h2>گفتگو</h2>
+
+    {% if page.has_previous %}
+      <p><a href="?page={{ page.previous_page_number }}#messages">پیام‌های قدیمی‌تر</a></p>
+    {% endif %}
+
+    {% for m in chat_messages %}
+      <div class="message {% if m.sender_id == user.pk %}message-mine{% else %}message-theirs{% endif %}">
+        <strong>{{ m.sender.first_name }} {{ m.sender.last_name }}</strong>
+        <time datetime="{{ m.created_at|date:'c' }}">{{ m.created_at|date:"Y/m/d H:i" }}</time>
+        {% if m.pk in new_ids %}<span class="badge">جدید</span>{% endif %}
+        {% if m.sender_id == user.pk %}
+          <small>{% if m.read_at %}خوانده‌شده{% else %}ارسال‌شده{% endif %}</small>
+        {% endif %}
+        <p>{{ m.body|linebreaksbr }}</p>
+      </div>
+    {% empty %}
+      <p>هنوز پیامی ارسال نشده است.</p>
+    {% endfor %}
+
+    {% if page.has_next %}
+      <p><a href="?page={{ page.next_page_number }}#messages">پیام‌های جدیدتر</a></p>
+    {% endif %}
+
+    {% if can_message %}
+      <form method="post" action="{% url 'workspace:message_send' project.pk %}">
+        {% csrf_token %}
+        {{ message_form.body }}
+        <button type="submit" class="btn">ارسال پیام</button>
+      </form>
+    {% else %}
+      <p>در وضعیت فعلی پروژه، ارسال پیام ممکن نیست.</p>
+    {% endif %}
+  </section>
+
+    <section id="deliveries">
+    <h2>تحویل‌ها</h2>
+
+    {% if can_deliver %}
+      <p>
+        <a class="btn" href="{% url 'workspace:delivery_submit' project.pk %}">
+          {% if project.status == "requested_revision" %}ارسال نسخه‌ی اصلاح‌شده{% else %}تحویل کار{% endif %}
+        </a>
+      </p>
+    {% endif %}
+
+    {% for d in deliveries %}
+      <article class="delivery">
+        <h3>
+          نسخه {{ d.version_no }}: {{ d.title }}
+          <span class="status status-{{ d.status }}">{{ d.get_status_display }}</span>
+        </h3>
+        <p>تاریخ تحویل: {{ d.submitted_at|date:"Y/m/d H:i" }}</p>
+        <p>{{ d.description|linebreaksbr }}</p>
+        {% if d.result_url %}
+          <p>لینک نتیجه: <a href="{{ d.result_url }}" target="_blank" rel="noopener noreferrer nofollow">{{ d.result_url }}</a></p>
+        {% endif %}
+        {% if d.file_name %}
+          <p>فایل: <a href="{% url 'workspace:delivery_download' project.pk d.pk %}">{{ d.file_name }}</a> ({{ d.file_size|filesizeformat }})</p>
+        {% endif %}
+        {% if d.reviewed_at %}<p>تاریخ بررسی: {{ d.reviewed_at|date:"Y/m/d H:i" }}</p>{% endif %}
+        {% if d.revision_request %}
+          <blockquote>
+            <strong>درخواست اصلاح ({{ d.revision_request.created_at|date:"Y/m/d H:i" }}):</strong>
+            <p>{{ d.revision_request.description|linebreaksbr }}</p>
+          </blockquote>
+        {% endif %}
+
+        {% if can_review and d.pk == pending_delivery.pk %}
+          <form method="post" action="{% url 'workspace:delivery_approve' project.pk d.pk %}"
+                onsubmit="return confirm('نتیجه‌ی کار تأیید نهایی شود؟ پس از تأیید، پروژه تکمیل می‌شود و دیگر قابل تغییر نیست.');">
+            {% csrf_token %}
+            <button type="submit" class="btn">تأیید نهایی</button>
+          </form>
+          <form method="post" action="{% url 'workspace:delivery_revision' project.pk d.pk %}">
+            {% csrf_token %}
+            {{ revision_form.description }}
+            <button type="submit" class="btn btn-secondary">درخواست اصلاح</button>
+          </form>
+        {% endif %}
+      </article>
+    {% empty %}
+      <p>هنوز کاری تحویل داده نشده است.</p>
+    {% endfor %}
+  </section>
+
+
+  {% if project.status == "completed" %}
+    <section id="reviews">
+      <h2>امتیاز و نظرها</h2>
+
+      {% for r in project_reviews %}
+        <article class="review">
+          <p><strong>{{ r.reviewer.first_name }} {{ r.reviewer.last_name }}</strong>
+             — امتیاز: {{ r.rating }} از ۵
+             <time>{{ r.created_at|date:"Y/m/d H:i" }}</time></p>
+          <p>{{ r.comment|linebreaksbr }}</p>
+        </article>
+      {% empty %}
+        <p>هنوز نظری ثبت نشده است.</p>
+      {% endfor %}
+
+      {% if can_rate %}
+        <form method="post" action="{% url 'reviews:submit' project.pk %}">
+          {% csrf_token %}
+          {{ review_form.rating.label_tag }}
+          {{ review_form.rating }}
+          {{ review_form.comment.label_tag }}
+          {{ review_form.comment }}
+          <button type="submit" class="btn">ثبت نظر</button>
+        </form>
+      {% elif my_review %}
+        <p>شما برای این پروژه نظر ثبت کرده‌اید.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+
+
+  {% if can_cancel %}
+  <form method="post" action="{% url 'workspace:cancel' project.pk %}"
+        onsubmit="return confirm('پروژه لغو شود؟ این کار قابل بازگشت نیست.');">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">لغو پروژه</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

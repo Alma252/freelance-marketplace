@@ -55,3 +55,8 @@ a { color: var(--primary); }
 .badge-accepted { background: #d9f2e0; }
 .badge-rejected { background: #fde0de; }
 .badge-withdrawn { background: #e5e7eb; }
+.autocomplete { position: relative; }
+.suggest-box { position: absolute; inset-inline: 0; top: 100%; z-index: 20; margin: 0; padding: 0; list-style: none;
+  background: #fff; border: 1px solid #d5d9df; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,.08); max-height: 260px; overflow-y: auto; }
+.suggest-box li { padding: .5rem .75rem; cursor: pointer; }
+.suggest-box li:hover, .suggest-box li.active { background: #eef3ff; }
