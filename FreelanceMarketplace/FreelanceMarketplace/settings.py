@@ -25,18 +25,21 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 
 # --- Applications ------------------------------------------------------------
 INSTALLED_APPS = [
+    'django.contrib.admin',
     "django.contrib.contenttypes",
     "django.contrib.auth",
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "accounts",
+     "django.contrib.humanize",
 
+    "accounts",
     "projects",
     "proposals",
     "profiles",
     "workspace",
-     "reviews"
+     "reviews",
+
     ]
 
 MIDDLEWARE = [

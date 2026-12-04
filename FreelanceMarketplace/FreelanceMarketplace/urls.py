@@ -1,6 +1,8 @@
 from django.urls import include, path
+from django.contrib import admin
 
 urlpatterns = [
+    path('admin/', admin.site.urls),
     path("", include("workspace.urls")),
     path("", include("accounts.urls")),
     path("", include("projects.urls")),

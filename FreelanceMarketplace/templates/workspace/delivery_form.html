@@ -1,30 +1,44 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}تحویل کار: {{ project.title }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/workspace.css' %}">{% endblock %}
+
 {% block content %}
-<section>
-  <h1>تحویل کار: {{ project.title }}</h1>
+<div class="ws">
+  <nav class="ws-crumbs" aria-label="مسیر">
+    <a href="{% url 'workspace:list' %}">فضاهای کاری من</a>
+    <span aria-hidden="true">‹</span>
+    <a href="{% url 'workspace:detail' project.pk %}">{{ project.title }}</a>
+    <span aria-hidden="true">‹</span>
+    <span>تحویل کار</span>
+  </nav>
 
-  {% if last_revision %}
-    <div class="alert alert-warning">
-      <strong>درخواست اصلاح کارفرما:</strong>
-      <p>{{ last_revision.description|linebreaksbr }}</p>
-    </div>
-  {% endif %}
+  <div class="ws-card" style="max-width:760px">
+    <h1 style="font-size:1.35rem;margin-bottom:16px">تحویل کار</h1>
 
-  <p>حداکثر حجم فایل: {{ max_mb }} مگابایت. پسوندهای مجاز: {{ allowed_extensions|join:"، " }}</p>
-
-  <form method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-    {{ form.non_field_errors }}
-    {% for field in form %}
-      <div class="field">
-        {{ field.label_tag }}
-        {{ field }}
-        {{ field.errors }}
+    {% if last_revision %}
+      <div class="ws-callout" style="margin-bottom:18px">
+        <strong>درخواست اصلاح کارفرما</strong>
+        <p>{{ last_revision.description|linebreaksbr }}</p>
       </div>
-    {% endfor %}
-    <button type="submit" class="btn">ثبت تحویل</button>
-    <a href="{% url 'workspace:detail' project.pk %}">بازگشت</a>
-  </form>
-</section>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" class="ws-form">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div class="ws-field">
+          {{ field.label_tag }}
+          {{ field }}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <p class="ws-hint">حداکثر حجم فایل {{ max_mb }} مگابایت است. پسوندهای مجاز: {{ allowed_extensions|join:"، " }}</p>
+      <div class="ws-form__actions">
+        <button type="submit" class="ws-btn ws-btn--primary">ثبت تحویل</button>
+        <a href="{% url 'workspace:detail' project.pk %}">انصراف</a>
+      </div>
+    </form>
+  </div>
+</div>
 {% endblock %}

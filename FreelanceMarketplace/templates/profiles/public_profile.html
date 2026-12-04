@@ -1,32 +1,160 @@
 {% extends "base.html" %}
+{% load static humanize %}
 {% block title %}پروفایل {{ target.first_name }} {{ target.last_name }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/profile.css' %}">{% endblock %}
+
 {% block content %}
-<section>
-  <h1>{{ target.first_name }} {{ target.last_name }}</h1>
-  {% if profile.professional_title %}<p>{{ profile.professional_title }}</p>{% endif %}
-  {% if profile.location %}<p>{{ profile.location }}</p>{% endif %}
-  {% if profile.bio %}<p>{{ profile.bio|linebreaksbr }}</p>{% endif %}
-  {% if skills %}
-    <ul>{% for s in skills %}<li>{{ s.name }}</li>{% endfor %}</ul>
-  {% endif %}
+<div class="pf">
 
-  <h2>امتیاز و نظرها</h2>
-  {% if rating.count %}
-    <p>میانگین امتیاز: {{ rating.average|floatformat:1 }} از ۵ ({{ rating.count }} نظر)</p>
-  {% else %}
-    <p>هنوز نظری ثبت نشده است.</p>
-  {% endif %}
+  {# ------------------------------------------------------------- hero #}
+  <section class="pf-card pf-hero">
+    {% include "profiles/_avatar.html" with u=target p=profile size="xl" %}
+    <div class="pf-hero__info">
+      <h1>{{ target.first_name }} {{ target.last_name }}</h1>
+      {% if profile.professional_title %}<p class="pf-hero__title">{{ profile.professional_title }}</p>{% endif %}
+      <div class="pf-hero__meta">
+        {% if profile.location %}<span>{{ profile.location }}</span>{% endif %}
+        <span>عضو از {{ target.created_at|date:"Y/m/d" }}</span>
+        {% if profile %}<span class="pf-pill pf-pill--{{ profile.availability }}">{{ profile.get_availability_display }}</span>{% endif %}
+      </div>
+      <div class="pf-rating">
+        {% if rating.count %}
+          {% include "profiles/_stars.html" with n=rating.rounded %}
+          <strong>{{ rating.average|floatformat:1 }}</strong>
+          <small>({{ rating.count }} نظر)</small>
+        {% else %}
+          <small>هنوز نظری دریافت نکرده است</small>
+        {% endif %}
+      </div>
+    </div>
+    {% if is_me %}<a class="pf-btn" href="{% url 'profiles:me' %}">ویرایش پروفایل</a>{% endif %}
+  </section>
 
-  {% for r in page %}
-    <article class="review">
-      <p><strong>{{ r.reviewer.first_name }} {{ r.reviewer.last_name }}</strong>
-         — امتیاز: {{ r.rating }} از ۵ — پروژه: {{ r.project.title }}
-         <time>{{ r.created_at|date:"Y/m/d" }}</time></p>
-      <p>{{ r.comment|linebreaksbr }}</p>
-    </article>
-  {% endfor %}
+  {# ------------------------------------------------------------ stats #}
+  <div class="pf-stats">
+    <div class="pf-stat"><strong>{{ stats.as_freelancer }}</strong><small>پروژه‌ی تکمیل‌شده (فریلنسر)</small></div>
+    <div class="pf-stat"><strong>{{ stats.as_employer }}</strong><small>پروژه‌ی تکمیل‌شده (کارفرما)</small></div>
+    <div class="pf-stat"><strong>{% if rating.count %}{{ rating.average|floatformat:1 }}{% else %}—{% endif %}</strong><small>میانگین امتیاز</small></div>
+    <div class="pf-stat"><strong>{{ rating.count }}</strong><small>نظر دریافتی</small></div>
+  </div>
 
-  {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">قبلی</a>{% endif %}
-  {% if page.has_next %}<a href="?page={{ page.next_page_number }}">بعدی</a>{% endif %}
-</section>
+  <div class="pf-grid">
+    <div class="pf-stack">
+
+      {% if profile.bio %}
+      <section class="pf-card">
+        <h2 class="pf-card__title" style="margin-bottom:12px">درباره</h2>
+        <p class="pf-prose">{{ profile.bio|linebreaksbr }}</p>
+      </section>
+      {% endif %}
+
+      {% if sections.portfolio %}
+      <section class="pf-card">
+        <h2 class="pf-card__title" style="margin-bottom:14px">نمونه‌کارها</h2>
+        <div class="pf-portfolio">
+          {% for it in sections.portfolio %}
+            <article class="pf-work-card">
+              <div class="pf-work-card__img">{% if it.image_path %}<img src="{% url 'profiles:portfolio_image' it.pk %}" alt="{{ it.title }}" loading="lazy">{% else %}{{ it.title|slice:":1" }}{% endif %}</div>
+              <div class="pf-work-card__body">
+                <h3>{{ it.title }}</h3>
+                {% if it.description %}<p>{{ it.description|truncatechars:160 }}</p>{% endif %}
+                {% if it.project_url %}<a href="{{ it.project_url }}" target="_blank" rel="noopener noreferrer nofollow">مشاهده‌ی پروژه ↗</a>{% endif %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% if sections.work %}
+      <section class="pf-card">
+        <h2 class="pf-card__title" style="margin-bottom:14px">سوابق کاری</h2>
+        <ul class="pf-timeline">
+          {% for it in sections.work %}
+            <li>
+              <strong>{{ it.position }}</strong>
+              <span class="pf-timeline__sub">{{ it.company }}</span>
+              <small>{{ it.period }}</small>
+              {% if it.description %}<p>{{ it.description|linebreaksbr }}</p>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      {% if sections.education %}
+      <section class="pf-card">
+        <h2 class="pf-card__title" style="margin-bottom:14px">سوابق تحصیلی</h2>
+        <ul class="pf-timeline">
+          {% for it in sections.education %}
+            <li>
+              <strong>{{ it.degree }}{% if it.field_of_study %} · {{ it.field_of_study }}{% endif %}</strong>
+              <span class="pf-timeline__sub">{{ it.school }}</span>
+              <small>{{ it.period }}</small>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      {% if sections.certificate %}
+      <section class="pf-card">
+        <h2 class="pf-card__title" style="margin-bottom:14px">گواهی‌نامه‌ها</h2>
+        <ul class="pf-timeline">
+          {% for it in sections.certificate %}
+            <li>
+              <strong>{{ it.title }}</strong>
+              {% if it.issuer %}<span class="pf-timeline__sub">{{ it.issuer }}</span>{% endif %}
+              {% if it.period %}<small>{{ it.period }}</small>{% endif %}
+              {% if it.credential_url %}<a href="{{ it.credential_url }}" target="_blank" rel="noopener noreferrer nofollow">اعتبارسنجی ↗</a>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      <section class="pf-card">
+        <h2 class="pf-card__title" style="margin-bottom:6px">نظرها</h2>
+        {% for r in page %}
+          <article class="pf-review">
+            {% include "profiles/_avatar.html" with u=r.reviewer p=r.reviewer.profile size="" %}
+            <div>
+              <div class="pf-review__top">
+                <strong>{{ r.reviewer.first_name }} {{ r.reviewer.last_name }}</strong>
+                {% include "profiles/_stars.html" with n=r.rating %}
+                <time>{{ r.created_at|date:"Y/m/d" }}</time>
+              </div>
+              <small>پروژه: {{ r.project.title }}</small>
+              <p class="pf-prose">{{ r.comment|linebreaksbr }}</p>
+            </div>
+          </article>
+        {% empty %}
+          <p class="pf-empty">هنوز نظری ثبت نشده است.</p>
+        {% endfor %}
+        <div class="pf-pager">
+          {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">قبلی</a>{% endif %}
+          {% if page.has_next %}<a href="?page={{ page.next_page_number }}">بعدی</a>{% endif %}
+        </div>
+      </section>
+    </div>
+
+    {# ======================================================== sidebar #}
+    <aside class="pf-aside">
+      <section class="pf-card">
+        <h2 class="pf-card__title" style="margin-bottom:12px">اطلاعات همکاری</h2>
+        <dl class="pf-dl">
+          <div><dt>نرخ ساعتی</dt><dd>{% if profile.hourly_rate %}{{ profile.hourly_rate|floatformat:0|intcomma }} تومان{% else %}—{% endif %}</dd></div>
+          {% if profile %}<div><dt>وضعیت</dt><dd>{{ profile.get_availability_display }}</dd></div>{% endif %}
+          {% if profile.location %}<div><dt>مکان</dt><dd>{{ profile.location }}</dd></div>{% endif %}
+        </dl>
+      </section>
+      {% if skills %}
+      <section class="pf-card">
+        <h2 class="pf-card__title" style="margin-bottom:12px">مهارت‌ها</h2>
+        <div class="pf-chips">{% for s in skills %}<span class="pf-chip">{{ s.name }}</span>{% endfor %}</div>
+      </section>
+      {% endif %}
+    </aside>
+  </div>
+</div>
 {% endblock %}

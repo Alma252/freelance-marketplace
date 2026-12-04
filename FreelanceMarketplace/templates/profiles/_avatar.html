@@ -1,0 +1,1 @@
+<span class="pf-avatar{% if size %} pf-avatar--{{ size }}{% endif %}" style="--seed: {{ u.pk }}" aria-hidden="true">{% if p.avatar_path %}<img src="{% url 'profiles:avatar' u.pk %}?v={{ p.updated_at|date:'U' }}" alt="">{% else %}{{ u.first_name|slice:":1" }}&zwnj;{{ u.last_name|slice:":1" }}{% endif %}</span>

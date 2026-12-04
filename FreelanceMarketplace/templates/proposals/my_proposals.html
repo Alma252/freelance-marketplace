@@ -1,37 +1,91 @@
 {% extends "base.html" %}
 {% block title %}پیشنهادهای من{% endblock %}
+{% block body_class %}page-dash{% endblock %}
+
 {% block content %}
-<h1>پیشنهادهای من</h1>
-
-{% for p in proposals %}
-  <article class="card project-card">
-    <h2><a href="{% url 'projects:detail' p.project.pk %}">{{ p.project.title }}</a></h2>
-    <p class="meta">
-      <span class="badge badge-{{ p.status }}">{{ p.get_status_display }}</span>
-      {% if p.project.pricing_type == "hourly" %}نرخ پیشنهادی{% else %}مبلغ پیشنهادی{% endif %}:
-      {{ p.amount|floatformat:"0g" }} تومان
-      · {{ p.created_at|date:"Y/m/d" }}
-    </p>
-    <div class="form-actions">
-      <a href="{% url 'projects:detail' p.project.pk %}">مشاهده پروژه</a>
-      {% if p.status == "pending" %}
-        <form method="post" action="{% url 'proposals:withdraw' p.pk %}" class="inline-form"
-              onsubmit="return confirm('پیشنهاد پس گرفته شود؟ امکان ارسال مجدد وجود ندارد.');">
-          {% csrf_token %}
-          <button type="submit" class="btn btn-secondary">انصراف از پیشنهاد</button>
-        </form>
-      {% endif %}
-
-      {% if p.status == "accepted" %}
-        <a href="{% url 'workspace:detail' p.project_id %}">فضای کاری</a>
-      {% endif %}
-
+<section class="dash-hero">
+  <div class="dash-hero-bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span></div>
+  <div class="container dash-hero-inner">
+    <div>
+      <span class="kicker-dark">داشبورد فریلنسر</span>
+      <h1>پیشنهادهای من</h1>
+      <p>وضعیت پیشنهادهایی که برای پروژه‌ها فرستاده‌اید را دنبال کنید.</p>
     </div>
-  </article>
-{% empty %}
-  <div class="card empty-state">
-    <p>هنوز پیشنهادی ارسال نکرده‌اید.</p>
-    <p><a class="btn" href="{% url 'projects:list' %}">مشاهده پروژه‌ها</a></p>
+    <a class="btn btn-gold btn-lg" href="{% url 'projects:list' %}">یافتن پروژه</a>
   </div>
-{% endfor %}
+</section>
+
+<div class="container dash-body" id="dash" data-total="{{ proposals|length }}">
+  <div class="stat-cards" id="stat-cards"></div>
+
+  <div class="dash-tabs" role="tablist" aria-label="فیلتر وضعیت">
+    <button class="dtab active" data-filter="all" role="tab">همه <span class="cnt">0</span></button>
+    <button class="dtab" data-filter="pending" role="tab">در انتظار <span class="cnt">0</span></button>
+    <button class="dtab" data-filter="accepted" role="tab">پذیرفته‌شده <span class="cnt">0</span></button>
+    <button class="dtab" data-filter="rejected" role="tab">ردشده <span class="cnt">0</span></button>
+    <button class="dtab" data-filter="withdrawn" role="tab">انصراف‌داده <span class="cnt">0</span></button>
+  </div>
+
+  <div class="drows" id="drows">
+    {% for p in proposals %}
+      <article class="drow prow-card" data-status="{{ p.status }}">
+        <div class="drow-main">
+          <div class="drow-badges">
+            <span class="sbadge s-{{ p.status }}">{{ p.get_status_display }}</span>
+            <span class="pbadge {% if p.project.pricing_type == 'hourly' %}pbadge-gold{% else %}pbadge-green{% endif %}">{{ p.project.get_pricing_type_display }}</span>
+          </div>
+          <h2 class="drow-title"><a href="{% url 'projects:detail' p.project.pk %}">{{ p.project.title }}</a></h2>
+          <p class="drow-meta">
+            <span>💰 {% if p.project.pricing_type == "hourly" %}نرخ پیشنهادی{% else %}مبلغ پیشنهادی{% endif %}: {{ p.amount|floatformat:"0g" }} تومان</span>
+            {% if p.estimated_days %}<span>⏱ {{ p.estimated_days }} روز</span>{% endif %}
+            {% if p.estimated_hours %}<span>🕒 {{ p.estimated_hours|floatformat:"-2" }} ساعت</span>{% endif %}
+            <span>📅 ارسال: {{ p.created_at|date:"Y/m/d" }}</span>
+          </p>
+
+          <ol class="steps-track s-{{ p.status }}" aria-label="روند پیشنهاد">
+            <li class="done">ارسال شد</li>
+            <li class="{% if p.status != 'pending' %}done{% else %}now{% endif %}">در حال بررسی</li>
+            <li class="{% if p.status == 'accepted' %}done ok{% elif p.status == 'rejected' %}done bad{% elif p.status == 'withdrawn' %}done off{% endif %}">
+              {% if p.status == "accepted" %}پذیرفته شد{% elif p.status == "rejected" %}رد شد{% elif p.status == "withdrawn" %}پس گرفته شد{% else %}تصمیم کارفرما{% endif %}
+            </li>
+          </ol>
+
+          <details class="cover">
+            <summary>مشاهده متن پیشنهاد</summary>
+            <p>{{ p.cover_letter|linebreaksbr }}</p>
+          </details>
+        </div>
+
+        <div class="drow-side">
+          <div class="prop-count has">
+            <strong>{{ p.amount|floatformat:"0g" }}</strong>
+            <span>تومان{% if p.project.pricing_type == "hourly" %} / ساعت{% endif %}</span>
+          </div>
+          <div class="drow-actions">
+            {% if p.status == "accepted" %}
+              <a class="btn btn-sm" href="{% url 'workspace:detail' p.project_id %}">ورود به فضای کاری</a>
+            {% else %}
+              <a class="btn btn-sm btn-secondary" href="{% url 'projects:detail' p.project.pk %}">مشاهده پروژه</a>
+            {% endif %}
+
+            {% if p.status == "pending" %}
+              <form method="post" action="{% url 'proposals:withdraw' p.pk %}" class="inline-form"
+                    onsubmit="return confirm('پیشنهاد پس گرفته شود؟ امکان ارسال مجدد وجود ندارد.');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-danger-outline">انصراف</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+
+    <div class="empty-pro" id="dash-empty" {% if proposals %}hidden{% endif %}>
+      <div class="empty-ico">✉️</div>
+      <h3 id="dash-empty-title">هنوز پیشنهادی ارسال نکرده‌اید</h3>
+      <p id="dash-empty-text">پروژه‌های باز را ببینید و برای کارهای مناسب پیشنهاد بدهید.</p>
+      <a class="btn" href="{% url 'projects:list' %}">یافتن پروژه</a>
+    </div>
+  </div>
+</div>
 {% endblock %}

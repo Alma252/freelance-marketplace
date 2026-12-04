@@ -1,15 +1,381 @@
 {% extends "base.html" %}
-{% block title %}ثبت‌نام | Marketplace Freelance{% endblock %}
+{% load static %}
+
+{% block title %}Sign Up | Market Place{% endblock %}
+
 {% block content %}
-<div class="card">
-  <h1>ایجاد حساب جدید</h1>
-  <form method="post" novalidate>
-    {% csrf_token %}
-    {% include "accounts/_form_fields.html" %}
-    <button type="submit" class="btn btn-block">ثبت‌نام</button>
-  </form>
-  <div class="links">
-    <a href="{% url 'accounts:login' %}">قبلاً حساب ساخته‌اید؟ ورود</a>
-  </div>
-</div>
+<style>
+/* Signup page: full-area background image + focused registration card */
+.signup-page,
+.signup-page * {
+    box-sizing: border-box;
+}
+
+/* Apply the image to the whole browser page, including the area behind
+   the navigation bar. The source image stays sharp: no dark overlay or filter. */
+html:has(.signup-page),
+body:has(.signup-page) {
+    min-height: 100%;
+}
+
+body:has(.signup-page) {
+    background-color: #eaf4ed;
+    background-image: url("{% static 'images/Untitled.png' %}");
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+/* Keep the site navigation readable while allowing the background to show behind it. */
+body:has(.signup-page) .site-header,
+body:has(.signup-page) header {
+    background-color: rgba(255, 255, 255, .78) !important;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+
+.signup-page {
+    --green: #0c9b60;
+    --green-dark: #087548;
+    --text: #17251e;
+    --muted: #78857d;
+
+    direction: rtl;
+    position: relative;
+    width: 100vw;
+    max-width: 100vw;
+    min-height: calc(100vh - 75px);
+    min-height: calc(100svh - 75px);
+
+    /* Break out of any centered/max-width wrapper from base.html. */
+    margin-left: calc(50% - 50vw);
+    margin-right: calc(50% - 50vw);
+
+    padding: 48px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    font-family: inherit;
+    overflow: visible;
+}
+
+.signup-card {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 510px);
+    padding: 38px clamp(24px, 5vw, 48px) 32px;
+    border: 1px solid rgba(255,255,255,.72);
+    border-radius: 25px;
+    background: rgba(255,255,255,.97);
+    box-shadow: 0 25px 80px rgba(0, 25, 16, .28);
+    animation: signupEnter .55s ease both;
+}
+
+@keyframes signupEnter {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.signup-brand {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 11px;
+    margin-bottom: 27px;
+}
+
+.signup-brand-mark {
+    width: 45px;
+    height: 45px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    color: #fff;
+    font-size: 23px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #18c47a, #08794b);
+    box-shadow: 0 8px 20px rgba(12,155,96,.23);
+}
+
+.signup-brand-name {
+    direction: ltr;
+    color: #17251e;
+    font-size: 21px;
+    font-weight: 900;
+    letter-spacing: -.5px;
+}
+
+.signup-brand-name span {
+    color: var(--green);
+}
+
+.signup-heading {
+    margin: 0 0 8px;
+    text-align: center;
+    color: #17251e !important;
+    font-size: 27px;
+    font-weight: 900;
+    line-height: 1.6;
+}
+
+.signup-description {
+    margin: 0 0 26px;
+    text-align: center;
+    color: #78857d !important;
+    font-size: 13px;
+    line-height: 2;
+}
+
+.signup-form {
+    width: 100%;
+}
+
+.signup-form p {
+    margin: 0 0 15px !important;
+    padding: 0 !important;
+}
+
+.signup-form label {
+    display: block;
+    margin-bottom: 8px;
+    color: #34443a;
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.signup-form input:not([type="checkbox"]):not([type="radio"]),
+.signup-form select,
+.signup-form textarea {
+    display: block;
+    width: 100%;
+    min-height: 49px;
+    padding: 11px 14px;
+    border: 1px solid #dfe8e2;
+    border-radius: 11px;
+    outline: none;
+    background: #fbfdfb;
+    color: #23352a;
+    font-family: inherit;
+    font-size: 13px;
+    transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+
+.signup-form input:focus,
+.signup-form select:focus,
+.signup-form textarea:focus {
+    border-color: var(--green) !important;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(12,155,96,.09);
+}
+
+.signup-form input::placeholder {
+    color: #a7b3aa;
+}
+
+.signup-form input[type="checkbox"],
+.signup-form input[type="radio"] {
+    accent-color: var(--green);
+}
+
+.signup-form .helptext {
+    display: block;
+    margin-top: 6px;
+    color: #929e96;
+    font-size: 11px;
+    line-height: 1.9;
+}
+
+.signup-form .errorlist {
+    margin: 7px 0 0;
+    padding: 0;
+    list-style: none;
+    color: #d94343;
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.signup-form ul:not(.errorlist) {
+    padding-right: 20px;
+    color: #89958d;
+    font-size: 11px;
+    line-height: 1.9;
+}
+
+.signup-password-wrap {
+    position: relative;
+    width: 100%;
+}
+
+.signup-password-wrap input {
+    padding-left: 78px !important;
+}
+
+.signup-password-toggle {
+    position: absolute;
+    top: 50%;
+    left: 10px;
+    transform: translateY(-50%);
+    min-height: auto !important;
+    padding: 7px !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: #64766a !important;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.signup-password-toggle:hover {
+    color: var(--green-dark) !important;
+}
+
+.signup-submit {
+    width: 100%;
+    min-height: 53px;
+    margin-top: 7px;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(120deg, #16b875, #07864f);
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 850;
+    cursor: pointer;
+    box-shadow: 0 9px 22px rgba(18,166,106,.20);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.signup-submit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 13px 26px rgba(18,166,106,.28);
+}
+
+.signup-submit:active {
+    transform: translateY(0);
+}
+
+.signup-login {
+    margin-top: 23px;
+    padding-top: 19px;
+    border-top: 1px solid #edf1ee;
+    text-align: center;
+    color: #748078;
+    font-size: 13px;
+}
+
+.signup-login a {
+    margin-right: 4px;
+    color: var(--green-dark);
+    font-weight: 850;
+    text-decoration: none;
+}
+
+.signup-login a:hover {
+    text-decoration: underline;
+}
+
+.signup-security {
+    margin-top: 19px;
+    text-align: center;
+    color: #9aa69e;
+    font-size: 11px;
+}
+
+@media (max-width: 600px) {
+    .signup-page {
+        min-height: calc(100vh - 65px);
+        padding: 24px 13px;
+        background-position: center center;
+        background-attachment: fixed;
+    }
+
+    .signup-card {
+        padding: 29px 22px 25px;
+        border-radius: 19px;
+    }
+
+    .signup-heading {
+        font-size: 24px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .signup-card { animation: none; }
+    .signup-submit { transition: none; }
+}
+</style>
+
+<main class="signup-page">
+    <section class="signup-card">
+
+        <div class="signup-brand">
+            <div class="signup-brand-mark">M</div>
+            <div class="signup-brand-name">Market <span>Place</span></div>
+        </div>
+
+        <h1 class="signup-heading">به جمع ما بپیوندید</h1>
+        <p class="signup-description">
+            حساب کاربری خود را بسازید و فرصت‌های جدید دنیای فریلنسری را کشف کنید.
+        </p>
+
+        <form method="post" novalidate class="signup-form">
+            {% csrf_token %}
+            {% include "accounts/_form_fields.html" %}
+
+            <button type="submit" class="signup-submit">
+                ایجاد حساب کاربری <span aria-hidden="true">←</span>
+            </button>
+        </form>
+
+        <div class="signup-login">
+            قبلاً حساب ساخته‌اید؟
+            <a href="{% url 'accounts:login' %}">وارد شوید</a>
+        </div>
+
+        <div class="signup-security">
+            🔒 اطلاعات حساب شما به‌صورت امن محافظت می‌شود.
+        </div>
+
+    </section>
+</main>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const passwordInputs = document.querySelectorAll(
+        ".signup-form input[type='password']"
+    );
+
+    passwordInputs.forEach(function (input) {
+        if (input.parentElement.classList.contains("signup-password-wrap")) {
+            return;
+        }
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "signup-password-wrap";
+
+        input.parentNode.insertBefore(wrapper, input);
+        wrapper.appendChild(input);
+
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "signup-password-toggle";
+        toggle.textContent = "نمایش";
+        toggle.setAttribute("aria-label", "نمایش رمز عبور");
+        wrapper.appendChild(toggle);
+
+        toggle.addEventListener("click", function () {
+            const showPassword = input.type === "password";
+            input.type = showPassword ? "text" : "password";
+            toggle.textContent = showPassword ? "مخفی کردن" : "نمایش";
+            toggle.setAttribute(
+                "aria-label",
+                showPassword ? "مخفی کردن رمز عبور" : "نمایش رمز عبور"
+            );
+        });
+    });
+});
+</script>
 {% endblock %}

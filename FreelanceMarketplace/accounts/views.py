@@ -9,10 +9,38 @@ from django.views.decorators.http import require_POST
 from .forms import SignUpForm
 
 
-def home(request):
-    """Public landing page."""
-    return render(request, "accounts/home.html")
+from django.db.models import Count, Q
 
+from accounts.models import User
+from projects.models import Category, Project
+from proposals.models import Proposal
+
+
+def home(request):
+    """Public landing page. Logged-in users go straight to the project list."""
+    if request.user.is_authenticated:
+        return redirect("projects:list")
+
+    categories = Category.objects.annotate(
+        project_count=Count(
+            "projects", filter=Q(projects__status=Project.Status.OPEN), distinct=True
+        )
+    )
+    latest_projects = (
+        Project.objects.filter(status=Project.Status.OPEN)
+        .prefetch_related("categories", "skills")[:6]
+    )
+    stats = {
+        "projects": Project.objects.exclude(status=Project.Status.DRAFT).count(),
+        "users": User.objects.filter(status="active").count(),
+        "proposals": Proposal.objects.count(),
+        "categories": Category.objects.count(),
+    }
+    return render(
+        request,
+        "accounts/home.html",
+        {"categories": categories, "latest_projects": latest_projects, "stats": stats},
+    )
 
 def signup(request):
     if request.user.is_authenticated:

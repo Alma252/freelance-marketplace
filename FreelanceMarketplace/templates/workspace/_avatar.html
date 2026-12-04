@@ -1,0 +1,1 @@
+<span class="ws-avatar{% if size %} ws-avatar--{{ size }}{% endif %}" style="--seed: {{ u.pk }}" aria-hidden="true">{% if u.profile.avatar_path %}<img src="{% url 'profiles:avatar' u.pk %}?v={{ u.profile.updated_at|date:'U' }}" alt="">{% else %}{{ u.first_name|slice:":1" }}&zwnj;{{ u.last_name|slice:":1" }}{% endif %}</span>

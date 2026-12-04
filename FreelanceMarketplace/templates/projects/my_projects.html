@@ -1,55 +1,104 @@
 {% extends "base.html" %}
 {% block title %}پروژه‌های من{% endblock %}
+{% block body_class %}page-dash{% endblock %}
+
 {% block content %}
-<div class="page-head">
-  <h1>پروژه‌های من</h1>
-  <a class="btn" href="{% url 'projects:create' %}">پروژه جدید</a>
-</div>
-
-{% for p in projects %}
-  <article class="card project-card">
-    <h2><a href="{% url 'projects:detail' p.pk %}">{{ p.title }}</a></h2>
-    <p class="meta">
-      <span class="badge">{{ p.get_status_display }}</span>
-      <span class="badge">{{ p.get_pricing_type_display }}</span>
-      · {{ p.budget|floatformat:"0g" }} تومان
-      · {{ p.created_at|date:"Y/m/d" }}
-    </p>
-    <p>تعداد پیشنهادهای دریافتی: <strong>{{ p.proposal_count }}</strong></p>
-    <div class="form-actions">
-      <a href="{% url 'projects:detail' p.pk %}">جزئیات</a>
-      {% if p.status == "draft" or p.status == "open" %}
-        <a href="{% url 'projects:edit' p.pk %}">ویرایش</a>
-      {% endif %}
-
-      {% if p.has_workspace %}
-        <a href="{% url 'workspace:detail' p.pk %}">فضای کاری</a>
-      {% endif %}
-
-      {% if p.status == "draft" %}
-        <form method="post" action="{% url 'projects:publish' p.pk %}" class="inline-form">
-          {% csrf_token %}
-          <button type="submit" class="btn">انتشار</button>
-        </form>
-      {% endif %}
-
-      {% if p.status == "draft" or p.status == "open" %}
-        <form method="post" action="{% url 'projects:cancel' p.pk %}" class="inline-form"
-              onsubmit="return confirm('پروژه لغو شود؟');">
-          {% csrf_token %}
-          <button type="submit" class="btn btn-link">لغو</button>
-        </form>
-      {% endif %}
-
-      {% if p.status != "draft" %}
-        <a href="{% url 'proposals:review' p.pk %}">مشاهده پیشنهادها</a>
-      {% endif %}
+<section class="dash-hero">
+  <div class="dash-hero-bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span></div>
+  <div class="container dash-hero-inner">
+    <div>
+      <span class="kicker-dark">داشبورد کارفرما</span>
+      <h1>پروژه‌های من</h1>
+      <p>همه‌ی پروژه‌هایتان را مدیریت کنید، پیشنهادها را بررسی کنید و کار را شروع کنید.</p>
     </div>
-  </article>
-{% empty %}
-  <div class="card empty-state">
-    <p>هنوز پروژه‌ای ثبت نکرده‌اید.</p>
-    <p><a class="btn" href="{% url 'projects:create' %}">ثبت اولین پروژه</a></p>
   </div>
-{% endfor %}
+</section>
+
+<div class="container dash-body" id="dash" data-total="{{ projects|length }}">
+  <div class="stat-cards" id="stat-cards"></div>
+
+  <div class="dash-tabs" role="tablist" aria-label="فیلتر وضعیت">
+    <button class="dtab active" data-filter="all" role="tab">همه <span class="cnt">0</span></button>
+    <button class="dtab" data-filter="draft" role="tab">پیش‌نویس <span class="cnt">0</span></button>
+    <button class="dtab" data-filter="open" role="tab">باز <span class="cnt">0</span></button>
+    <button class="dtab" data-filter="in_progress" role="tab">در حال انجام <span class="cnt">0</span></button>
+    <button class="dtab" data-filter="completed" role="tab">تکمیل‌شده <span class="cnt">0</span></button>
+    <button class="dtab" data-filter="cancelled" role="tab">لغوشده <span class="cnt">0</span></button>
+  </div>
+
+  <div class="drows" id="drows">
+    {% for p in projects %}
+      <article class="drow" data-status="{{ p.status }}">
+        <div class="drow-main">
+          <div class="drow-badges">
+            <span class="sbadge s-{{ p.status }}">{{ p.get_status_display }}</span>
+            <span class="pbadge {% if p.pricing_type == 'hourly' %}pbadge-gold{% else %}pbadge-green{% endif %}">{{ p.get_pricing_type_display }}</span>
+          </div>
+          <h2 class="drow-title"><a href="{% url 'projects:detail' p.pk %}">{{ p.title }}</a></h2>
+          <p class="drow-meta">
+            <span>💰 {{ p.budget|floatformat:"0g" }} تومان{% if p.pricing_type == "hourly" %} / ساعت{% endif %}</span>
+            <span>📅 {{ p.created_at|date:"Y/m/d" }}</span>
+            {% if p.deadline %}<span>⏳ مهلت: {{ p.deadline|date:"Y/m/d" }}</span>{% endif %}
+          </p>
+        </div>
+
+        <div class="drow-side">
+          {% if p.status != "draft" %}
+            <a class="prop-count {% if p.proposal_count %}has{% endif %}" href="{% url 'proposals:review' p.pk %}">
+              <strong>{{ p.proposal_count }}</strong>
+              <span>پیشنهاد</span>
+            </a>
+          {% else %}
+            <div class="prop-count"><strong>—</strong><span>منتشر نشده</span></div>
+          {% endif %}
+
+          <div class="drow-actions">
+            {% if p.status == "draft" %}
+              <form method="post" action="{% url 'projects:publish' p.pk %}" class="inline-form">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm">انتشار</button>
+              </form>
+            {% elif p.has_workspace %}
+              <a class="btn btn-sm" href="{% url 'workspace:detail' p.pk %}">فضای کاری</a>
+            {% elif p.status == "open" %}
+              <a class="btn btn-sm" href="{% url 'proposals:review' p.pk %}">بررسی پیشنهادها</a>
+            {% else %}
+              <a class="btn btn-sm btn-secondary" href="{% url 'projects:detail' p.pk %}">جزئیات</a>
+            {% endif %}
+
+            <div class="kebab">
+              <button type="button" class="kebab-btn" aria-haspopup="true" aria-expanded="false" aria-label="عملیات بیشتر">⋯</button>
+              <div class="kebab-menu" hidden>
+                <a href="{% url 'projects:detail' p.pk %}">مشاهده جزئیات</a>
+                {% if p.status == "draft" or p.status == "open" %}
+                  <a href="{% url 'projects:edit' p.pk %}">ویرایش پروژه</a>
+                {% endif %}
+                {% if p.status != "draft" %}
+                  <a href="{% url 'proposals:review' p.pk %}">مشاهده پیشنهادها</a>
+                {% endif %}
+                {% if p.has_workspace %}
+                  <a href="{% url 'workspace:detail' p.pk %}">فضای کاری</a>
+                {% endif %}
+                {% if p.status == "draft" or p.status == "open" %}
+                  <form method="post" action="{% url 'projects:cancel' p.pk %}"
+                        onsubmit="return confirm('پروژه لغو شود؟');">
+                    {% csrf_token %}
+                    <button type="submit" class="danger">لغو پروژه</button>
+                  </form>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+
+    <div class="empty-pro" id="dash-empty" {% if projects %}hidden{% endif %}>
+      <div class="empty-ico">📁</div>
+      <h3 id="dash-empty-title">هنوز پروژه‌ای ثبت نکرده‌اید</h3>
+      <p id="dash-empty-text">اولین پروژه‌تان را ثبت کنید و پیشنهاد بگیرید.</p>
+      <a class="btn" href="{% url 'projects:create' %}">ثبت اولین پروژه</a>
+    </div>
+  </div>
+</div>
 {% endblock %}

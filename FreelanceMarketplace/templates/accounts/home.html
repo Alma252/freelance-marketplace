@@ -1,15 +1,261 @@
 {% extends "base.html" %}
+{% block title %}مارکت‌پلیس | بازار فریلنسرها{% endblock %}
+{% block body_class %}page-home{% endblock %}
+
 {% block content %}
-<section class="card hero">
-  <h1>به Marketplace Freelance خوش آمدید</h1>
-  <p>پروژه ثبت کنید، پیشنهاد بدهید و کارتان را به بهترین فریلنسرها بسپارید.</p>
-  {% if user.is_authenticated %}
-    <p>سلام {{ user.first_name }}، از منوی بالا ادامه دهید.</p>
-  {% else %}
-    <p>
-      <a class="btn" href="{% url 'accounts:signup' %}">ثبت‌نام</a>
-      <a class="btn btn-secondary" href="{% url 'accounts:login' %}">ورود</a>
-    </p>
-  {% endif %}
+<!-- ================= HERO ================= -->
+<section class="hero-x">
+  <div class="hero-bg" aria-hidden="true">
+    <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+    <span class="grid-overlay"></span>
+  </div>
+
+  <div class="container hero-x-inner">
+    <div class="hero-x-copy">
+      <span class="eyebrow-x"><i class="dot"></i> بیش از {{ stats.projects }} پروژه ثبت شده</span>
+      <h1>
+        برای <span class="typed-wrap"><span id="typed" class="typed">طراحی</span><i class="caret"></i></span><br>
+        بهترین متخصص را پیدا کنید
+      </h1>
+      <p class="hero-x-lead">پروژه‌تان را ثبت کنید، پیشنهادها را مقایسه کنید و کار را به فریلنسری بسپارید که دقیقاً مناسب شماست. ساده، شفاف و سریع.</p>
+
+      <form class="search-x" action="{% url 'projects:list' %}" method="get" role="search">
+        <svg class="search-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" name="q" placeholder="چه پروژه‌ای دنبالش هستید؟ مثلاً طراحی لوگو..." aria-label="جست‌وجوی پروژه" autocomplete="off">
+        <button type="submit" class="btn btn-primary btn-lg">جست‌وجو</button>
+      </form>
+
+      <div class="hero-x-tags">
+        <span>پیشنهاد ما:</span>
+        {% for c in categories|slice:":4" %}
+          <a href="{% url 'projects:list' %}?category={{ c.id }}">{{ c.title }}</a>
+        {% endfor %}
+      </div>
+
+      <div class="trust">
+        <div class="trust-avatars" aria-hidden="true">
+          <span>ع</span><span>س</span><span>ر</span><span>ن</span>
+        </div>
+        <div><div class="stars">★★★★★</div><small>مورد اعتماد {{ stats.users }} کاربر فعال</small></div>
+      </div>
+    </div>
+
+    <div class="hero-x-visual" id="parallax" aria-hidden="true">
+      <div class="orb"></div>
+      <div class="fcard fc1" data-depth="18">
+        <div class="mini-row">
+          <span class="mini-avatar">س</span>
+          <div><h4>طراحی هویت بصری برند</h4><small>قیمت ثابت · ۳ پیشنهاد</small></div>
+          <span class="mini-price">۱۲ م</span>
+        </div>
+      </div>
+      <div class="fcard fc2" data-depth="32">
+        <div class="mini-row">
+          <span class="mini-avatar alt">ع</span>
+          <div><h4>علی رضایی</h4><small>توسعه‌دهنده وب</small><div class="stars">★★★★★</div></div>
+        </div>
+        <div class="chips mt"><span class="chip">Django</span><span class="chip">React</span><span class="chip">UI/UX</span></div>
+      </div>
+      <div class="fcard fc3" data-depth="46">
+        <div class="mini-row">
+          <span class="mini-avatar ok">✓</span>
+          <div><h4>پیشنهاد شما پذیرفته شد</h4><small>پروژه در حال انجام است</small></div>
+        </div>
+        <div class="progress"><span></span></div>
+      </div>
+      <div class="fcard fc4" data-depth="24"><strong>+۲۴٪</strong><small>رشد پروژه‌ها این ماه</small></div>
+            <div class="hero-stats">
+              <div><strong>{{ stats.users }}+</strong><span>فریلنسر فعال</span></div>
+              <div><strong>{{ stats.projects }}+</strong><span>پروژه</span></div>
+              <div><strong>{{ stats.proposals }}+</strong><span>پیشنهاد</span></div>
+            </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MARQUEE ================= -->
+<section class="marquee" aria-label="مهارت‌های پرتقاضا">
+  <div class="marquee-track">
+    {% for i in "12" %}
+    <div class="marquee-group" {% if forloop.counter == 2 %}aria-hidden="true"{% endif %}>
+      <span>Python</span><span>Django</span><span>UI/UX Design</span><span>React</span>
+      <span>Content Writing</span><span>Mobile App</span><span>Data Science</span><span>SEO</span>
+      <span>Logo Design</span><span>Motion Graphics</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ================= STATS ================= -->
+<section class="stats-x">
+  <div class="container stats-x-grid">
+    <div class="stat-x reveal"><strong data-count="{{ stats.projects }}">{{ stats.projects }}</strong><span>پروژه‌ی ثبت‌شده</span></div>
+    <div class="stat-x reveal"><strong data-count="{{ stats.users }}">{{ stats.users }}</strong><span>کاربر فعال</span></div>
+    <div class="stat-x reveal"><strong data-count="{{ stats.proposals }}">{{ stats.proposals }}</strong><span>پیشنهاد ارسال‌شده</span></div>
+    <div class="stat-x reveal"><strong data-count="{{ stats.categories }}">{{ stats.categories }}</strong><span>دسته‌بندی تخصصی</span></div>
+  </div>
+</section>
+
+<!-- ================= CATEGORIES ================= -->
+<section class="section" id="categories">
+  <div class="container">
+    <div class="section-head reveal">
+      <div>
+        <span class="kicker">دسته‌بندی‌ها</span>
+        <h2>هر مهارتی دارید، پروژه‌اش اینجاست</h2>
+        <p>از طراحی تا برنامه‌نویسی؛ حوزه‌ی خودتان را انتخاب کنید.</p>
+      </div>
+      <a class="link-arrow" href="{% url 'projects:list' %}">همه‌ی پروژه‌ها ←</a>
+    </div>
+    <div class="cat-grid-x">
+      {% for c in categories %}
+        <a class="cat-x reveal glow" href="{% url 'projects:list' %}?category={{ c.id }}">
+          <span class="cat-x-icon" aria-hidden="true">{% cycle "💻" "🎨" "📱" "📊" "✍️" "🎬" %}</span>
+          <h3>{{ c.title }}</h3>
+          <p>{{ c.project_count }} پروژه‌ی باز</p>
+          <span class="cat-x-go">مشاهده ←</span>
+        </a>
+      {% empty %}
+        <div class="empty-box">هنوز دسته‌بندی‌ای ثبت نشده است.</div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ================= LATEST PROJECTS ================= -->
+<section class="section section-soft">
+  <div class="container">
+    <div class="section-head reveal">
+      <div>
+        <span class="kicker">تازه‌ها</span>
+        <h2>جدیدترین پروژه‌ها</h2>
+        <p>همین حالا برای پروژه‌های باز پیشنهاد بفرستید.</p>
+      </div>
+      <a class="link-arrow" href="{% url 'projects:list' %}">مشاهده همه ←</a>
+    </div>
+    <div class="job-grid">
+      {% for p in latest_projects %}
+        <article class="job-card reveal">
+          <div class="job-top">
+            <span class="pill">{{ p.get_pricing_type_display }}</span>
+            {% for c in p.categories.all|slice:":1" %}<span class="pill pill-gray">{{ c.title }}</span>{% endfor %}
+          </div>
+          <h3><a href="{% url 'projects:detail' p.pk %}">{{ p.title }}</a></h3>
+          <p class="job-desc">{{ p.description|truncatechars:110 }}</p>
+          <div class="chips">
+            {% for s in p.skills.all|slice:":3" %}<span class="chip">{{ s.name }}</span>{% endfor %}
+          </div>
+          <div class="job-foot">
+            <span class="job-price">{{ p.budget|floatformat:"0g" }} <small>تومان{% if p.pricing_type == "hourly" %} / ساعت{% endif %}</small></span>
+            <span class="job-date">{{ p.created_at|date:"Y/m/d" }}</span>
+          </div>
+        </article>
+      {% empty %}
+        <div class="empty-box">هنوز پروژه‌ی بازی ثبت نشده است. اولین پروژه را شما ثبت کنید!</div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ================= HOW IT WORKS ================= -->
+<section class="section" id="how-it-works">
+  <div class="container">
+    <div class="section-head center reveal">
+      <div>
+        <span class="kicker">نحوه کار</span>
+        <h2>در چهار قدم از ایده تا تحویل</h2>
+        <p>بدون پیچیدگی؛ هر کاربر می‌تواند هم کارفرما باشد و هم فریلنسر.</p>
+      </div>
+    </div>
+    <div class="steps-x">
+      <div class="step-x reveal"><span class="num">۱</span><div class="s-ico">👤</div><h3>ثبت‌نام کنید</h3><p>با ایمیل خود در چند ثانیه حساب بسازید.</p></div>
+      <div class="step-x reveal"><span class="num">۲</span><div class="s-ico">📝</div><h3>پروژه ثبت کنید</h3><p>عنوان، بودجه و مهارت‌های موردنیاز را مشخص کنید.</p></div>
+      <div class="step-x reveal"><span class="num">۳</span><div class="s-ico">💬</div><h3>پیشنهاد بگیرید</h3><p>پیشنهادها را از نظر مبلغ و سابقه مقایسه کنید.</p></div>
+      <div class="step-x reveal"><span class="num">۴</span><div class="s-ico">🚀</div><h3>شروع کار</h3><p>یک پیشنهاد را بپذیرید و پروژه آغاز می‌شود.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FEATURES ================= -->
+<section class="section section-soft">
+  <div class="container feature-split">
+    <div class="feature-copy reveal">
+      <span class="kicker">چرا مارکت‌پلیس؟</span>
+      <h2>همه‌چیز برای یک همکاری مطمئن</h2>
+      <ul class="check-list">
+        <li><strong>شفافیت کامل</strong> مبلغ، زمان و توضیح هر پیشنهاد کنار هم دیده می‌شود.</li>
+        <li><strong>پذیرش امن</strong> با پذیرش یک پیشنهاد، بقیه به‌صورت خودکار بسته می‌شوند.</li>
+        <li><strong>کارفرما و فریلنسر در یک حساب</strong> بدون نیاز به ساخت دو پروفایل.</li>
+        <li><strong>فضای کاری اختصاصی</strong> برای گفتگو و تحویل پروژه.</li>
+      </ul>
+      <a class="btn btn-lg" href="{% if user.is_authenticated %}{% url 'projects:list' %}{% else %}{% url 'accounts:signup' %}{% endif %}">همین حالا شروع کنید</a>
+    </div>
+    <div class="feature-visual reveal" aria-hidden="true">
+      <div class="panel">
+        <div class="panel-head"><span class="dotc r"></span><span class="dotc y"></span><span class="dotc g"></span></div>
+        <div class="prow"><span class="mini-avatar">ن</span><div><strong>نگار حسینی</strong><small>۱۸ میلیون · ۱۰ روز</small></div><span class="tag-ok">پذیرفته شد</span></div>
+        <div class="prow"><span class="mini-avatar alt">ر</span><div><strong>رضا محمدی</strong><small>۱۵ میلیون · ۱۴ روز</small></div><span class="tag-no">رد شد</span></div>
+        <div class="prow"><span class="mini-avatar">ع</span><div><strong>علی رضایی</strong><small>۲۰ میلیون · ۷ روز</small></div><span class="tag-no">رد شد</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TESTIMONIALS ================= -->
+<section class="section">
+  <div class="container">
+    <div class="section-head center reveal">
+      <div>
+        <span class="kicker">نظر کاربران (نمونه)</span>
+        <h2>کاربران درباره‌ی ما چه می‌گویند</h2>
+      </div>
+    </div>
+    <div class="testi" id="testi">
+      <div class="testi-track">
+        <figure class="testi-card active">
+          <blockquote>«در کمتر از یک روز سه پیشنهاد خوب گرفتم و پروژه‌ام شروع شد. مقایسه‌ی پیشنهادها خیلی راحت بود.»</blockquote>
+          <figcaption><span class="mini-avatar">س</span><div><strong>سارا کریمی</strong><small>کارفرما</small></div></figcaption>
+        </figure>
+        <figure class="testi-card">
+          <blockquote>«به‌عنوان فریلنسر، پیدا کردن پروژه‌های مرتبط با مهارتم ساده و سریع شد؛ جست‌وجو واقعاً کارآمده.»</blockquote>
+          <figcaption><span class="mini-avatar alt">ع</span><div><strong>علی رضایی</strong><small>توسعه‌دهنده وب</small></div></figcaption>
+        </figure>
+        <figure class="testi-card">
+          <blockquote>«رابط کاربری ساده و تمیزه و فرایند پذیرش پیشنهاد کاملاً شفافه. دقیقاً همون چیزی که لازم داشتم.»</blockquote>
+          <figcaption><span class="mini-avatar ok">ن</span><div><strong>نگار حسینی</strong><small>طراح گرافیک</small></div></figcaption>
+        </figure>
+      </div>
+      <div class="testi-dots" role="tablist" aria-label="نظرات">
+        <button class="active" aria-label="نظر ۱"></button><button aria-label="نظر ۲"></button><button aria-label="نظر ۳"></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section class="section section-soft">
+  <div class="container faq-wrap">
+    <div class="section-head center reveal">
+      <div><span class="kicker">سؤالات متداول</span><h2>پاسخ سؤال‌های رایج</h2></div>
+    </div>
+    <div class="faq reveal">
+      <details open><summary>آیا ثبت‌نام و ثبت پروژه رایگان است؟</summary><p>بله، در این نسخه ثبت‌نام، ثبت پروژه و ارسال پیشنهاد کاملاً رایگان است.</p></details>
+      <details><summary>آیا یک کاربر می‌تواند هم کارفرما و هم فریلنسر باشد؟</summary><p>بله. با یک حساب می‌توانید هم پروژه ثبت کنید و هم برای پروژه‌های دیگران پیشنهاد بفرستید.</p></details>
+      <details><summary>برای هر پروژه چند پیشنهاد می‌توانم بدهم؟</summary><p>برای هر پروژه فقط یک پیشنهاد. اگر آن را پس بگیرید، ارسال مجدد برای همان پروژه ممکن نیست.</p></details>
+      <details><summary>با پذیرش یک پیشنهاد چه اتفاقی می‌افتد؟</summary><p>پیشنهاد انتخاب‌شده پذیرفته می‌شود، پروژه به حالت «در حال انجام» می‌رود و سایر پیشنهادهای در انتظار رد می‌شوند.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FINAL CTA ================= -->
+<section class="final-cta">
+  <div class="container final-inner reveal">
+    <h2>آماده‌اید پروژه‌ی بعدی را شروع کنید؟</h2>
+    <p>همین امروز ثبت‌نام کنید و اولین پروژه یا پیشنهاد خود را ثبت کنید.</p>
+    <div class="hero-cta">
+      <a class="btn btn-on-dark btn-lg" href="{% if user.is_authenticated %}{% url 'projects:create' %}{% else %}{% url 'accounts:signup' %}{% endif %}">ثبت پروژه</a>
+      <a class="btn btn-ghost-light btn-lg" href="{% url 'projects:list' %}">یافتن پروژه</a>
+    </div>
+  </div>
 </section>
 {% endblock %}

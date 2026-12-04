@@ -1,129 +1,338 @@
 {% extends "base.html" %}
-{% block title %}پروژه‌ها{% endblock %}
+{% block title %}جست‌وجوی پروژه‌ها{% endblock %}
+{% block body_class %}page-projects{% endblock %}
+
 {% block content %}
-<h1>پروژه‌های باز</h1>
+<div class="container projects-page">
 
-<form method="get" class="filter-form" id="filter-form" action="{% url 'projects:list' %}">
-  <div class="field autocomplete">
-    <label for="q">جست‌وجو</label>
-    <input type="search" id="q" name="q" value="{{ q }}" placeholder="عنوان یا توضیحات"
-           autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggest-box">
-    <ul id="suggest-box" class="suggest-box" role="listbox" hidden></ul>
-  </div>
-  <div class="field">
-    <label for="category">دسته‌بندی</label>
-    <select id="category" name="category">
-      <option value="">همه</option>
-      {% for c in categories %}
-        <option value="{{ c.id }}" {% if c.id == selected_category %}selected{% endif %}>{{ c.title }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  <button type="submit" class="btn">اعمال</button>
-  <a href="{% url 'projects:list' %}">پاک‌کردن فیلتر</a>
-</form>
+  <header class="projects-header">
+    <div class="projects-heading">
+      <div>
+        <span class="projects-eyebrow">بازار کار فریلنسری</span>
+        <h1>جست‌وجوی پروژه‌ها</h1>
+        <p>فرصت‌های کاری را بررسی کنید و پروژه متناسب با تخصصتان را پیدا کنید.</p>
+      </div>
+    </div>
 
-<p id="results-loading" class="meta" hidden>در حال جست‌وجو...</p>
-<div id="results" aria-live="polite">
-  {% include "projects/_project_results.html" %}
+    <div class="projects-search autocomplete">
+      <svg viewBox="0 0 24 24" width="23" height="23" fill="none"
+           stroke="currentColor" stroke-width="2" stroke-linecap="round"
+           aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+
+      <input type="search" id="q" name="q" form="filter-form"
+             value="{{ q }}"
+             placeholder="عنوان یا مهارت موردنظر را جست‌وجو کنید..."
+             aria-label="جست‌وجوی پروژه" autocomplete="off"
+             role="combobox" aria-expanded="false"
+             aria-controls="suggest-box">
+
+      <button type="submit" form="filter-form" class="search-submit">جست‌وجو</button>
+      <ul id="suggest-box" class="suggest-box" role="listbox" hidden></ul>
+    </div>
+  </header>
+
+  <div class="projects-layout">
+
+    <aside class="projects-sidebar" aria-label="فیلترهای پروژه">
+      <button type="button" class="filter-mobile-toggle" id="filter-toggle"
+              aria-expanded="false" aria-controls="filter-panel">
+        <span>فیلترهای جست‌وجو</span>
+        <span class="filter-chevron" aria-hidden="true">⌄</span>
+      </button>
+
+      <div class="filter-panel" id="filter-panel">
+        <div class="filter-heading">
+          <h2>فیلترها</h2>
+          <a href="{% url 'projects:list' %}">حذف همه</a>
+        </div>
+
+        <form method="get" id="filter-form" action="{% url 'projects:list' %}">
+
+          <section class="filter-group">
+            <h3>دسته‌بندی پروژه</h3>
+            <label class="filter-option">
+              <input type="radio" name="category" value=""
+                     {% if not selected_category %}checked{% endif %}>
+              <span>همه دسته‌بندی‌ها</span>
+            </label>
+            {% for c in categories %}
+              <label class="filter-option">
+                <input type="radio" name="category" value="{{ c.id }}"
+                       {% if c.id == selected_category %}checked{% endif %}>
+                <span>{{ c.title }}</span>
+              </label>
+            {% endfor %}
+          </section>
+
+          <section class="filter-group">
+            <h3>نوع پرداخت</h3>
+            <label class="filter-option">
+              <input type="radio" name="pricing" value=""
+                     {% if not pricing %}checked{% endif %}>
+              <span>همه انواع پرداخت</span>
+            </label>
+            <label class="filter-option">
+              <input type="radio" name="pricing" value="fixed"
+                     {% if pricing == "fixed" %}checked{% endif %}>
+              <span>قیمت ثابت</span>
+            </label>
+            <label class="filter-option">
+              <input type="radio" name="pricing" value="hourly"
+                     {% if pricing == "hourly" %}checked{% endif %}>
+              <span>پرداخت ساعتی</span>
+            </label>
+          </section>
+
+          <section class="filter-group">
+            <h3>محدوده بودجه (تومان)</h3>
+            <div class="budget-inputs">
+              <input type="number" min="0" step="1" name="budget_min"
+                     value="{{ budget_min }}" placeholder="حداقل"
+                     aria-label="حداقل بودجه">
+              <input type="number" min="0" step="1" name="budget_max"
+                     value="{{ budget_max }}" placeholder="حداکثر"
+                     aria-label="حداکثر بودجه">
+            </div>
+          </section>
+
+          <a href="{% url 'projects:list' %}" class="filter-reset">پاک کردن فیلترها</a>
+        </form>
+      </div>
+    </aside>
+
+    <main class="projects-content" aria-label="نتایج جست‌وجوی پروژه‌ها">
+      <div id="results" aria-live="polite">
+        {% include "projects/_project_results.html" %}
+      </div>
+    </main>
+
+  </div>
 </div>
 
 <script>
-  (function () {
-    var form = document.getElementById("filter-form");
-    var input = document.getElementById("q");
-    var select = document.getElementById("category");
-    var box = document.getElementById("suggest-box");
-    var results = document.getElementById("results");
-    var loading = document.getElementById("results-loading");
-    var suggestUrl = "{% url 'projects:suggest' %}";
-    var timer = null, resultsCtl = null, suggestCtl = null, active = -1;
+(function () {
+  "use strict";
 
-    function debounce(fn, ms) {
-      return function () {
-        var args = arguments;
-        clearTimeout(timer);
-        timer = setTimeout(function () { fn.apply(null, args); }, ms);
-      };
-    }
+  const form = document.getElementById("filter-form");
+  const input = document.getElementById("q");
+  const box = document.getElementById("suggest-box");
+  const results = document.getElementById("results");
+  const panel = document.getElementById("filter-panel");
+  const toggle = document.getElementById("filter-toggle");
+  const suggestUrl = "{% url 'projects:suggest' %}";
 
-    function loadResults() {
-      if (resultsCtl) resultsCtl.abort();
-      resultsCtl = new AbortController();
-      var params = new URLSearchParams(new FormData(form));
-      loading.hidden = false;
-      fetch(form.action + "?" + params.toString(), {
-        headers: { "X-Requested-With": "fetch" },
-        signal: resultsCtl.signal,
-        credentials: "same-origin"
-      })
-        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-        .then(function (html) {
-          results.innerHTML = html;
-          loading.hidden = true;
-          history.replaceState(null, "", form.action + "?" + params.toString());
-        })
-        .catch(function (e) {
-          if (e.name === "AbortError") return;
-          loading.hidden = true;
-          results.innerHTML = '<div class="card empty-state"><p>خطا در دریافت نتایج. دوباره تلاش کنید.</p></div>';
-        });
-    }
+  if (!form || !input || !box || !results || !panel || !toggle) return;
 
-    function hideBox() {
-      box.hidden = true; box.innerHTML = ""; active = -1;
-      input.setAttribute("aria-expanded", "false");
-    }
+  let resultsController = null;
+  let suggestController = null;
+  let resultsTimer = null;
+  let suggestTimer = null;
+  let activeSuggestion = -1;
 
-    function loadSuggestions() {
-      var q = input.value.trim();
-      if (q.length < 2) { hideBox(); return; }
-      if (suggestCtl) suggestCtl.abort();
-      suggestCtl = new AbortController();
-      fetch(suggestUrl + "?q=" + encodeURIComponent(q), {
-        signal: suggestCtl.signal, credentials: "same-origin"
-      })
-        .then(function (r) { return r.json(); })
-        .then(function (data) {
-          box.innerHTML = "";
-          active = -1;
-          if (!data.suggestions.length) { hideBox(); return; }
-          data.suggestions.forEach(function (t) {
-            var li = document.createElement("li");
-            li.setAttribute("role", "option");
-            li.textContent = t;          // textContent: امن در برابر XSS
-            li.addEventListener("mousedown", function (e) {
-              e.preventDefault();
-              input.value = t; hideBox(); loadResults();
-            });
-            box.appendChild(li);
-          });
-          box.hidden = false;
-          input.setAttribute("aria-expanded", "true");
-        })
-        .catch(function () {});
-    }
+  function buildQueryString() {
+    const params = new URLSearchParams();
+    const formData = new FormData(form);
 
-    var onType = debounce(function () { loadResults(); loadSuggestions(); }, 300);
-    input.addEventListener("input", onType);
-    select.addEventListener("change", loadResults);
-    form.addEventListener("submit", function (e) { e.preventDefault(); hideBox(); loadResults(); });
-
-    // قابل‌استفاده با صفحه‌کلید
-    input.addEventListener("keydown", function (e) {
-      var items = box.querySelectorAll("li");
-      if (box.hidden || !items.length) return;
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        active = e.key === "ArrowDown" ? (active + 1) % items.length
-                                       : (active - 1 + items.length) % items.length;
-        items.forEach(function (li, i) { li.classList.toggle("active", i === active); });
-      } else if (e.key === "Enter" && active >= 0) {
-        e.preventDefault();
-        input.value = items[active].textContent; hideBox(); loadResults();
-      } else if (e.key === "Escape") { hideBox(); }
+    formData.forEach(function (value, key) {
+      const normalized = String(value).trim();
+      if (normalized !== "") params.append(key, normalized);
     });
-    input.addEventListener("blur", hideBox);
-  })();
+
+    return params.toString();
+  }
+
+  function hideSuggestions() {
+    box.hidden = true;
+    box.innerHTML = "";
+    activeSuggestion = -1;
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+  }
+
+  function loadResults() {
+    if (resultsController) resultsController.abort();
+
+    resultsController = new AbortController();
+    const queryString = buildQueryString();
+    const url = form.action + (queryString ? "?" + queryString : "");
+
+    results.classList.add("is-loading");
+
+    fetch(url, {
+      method: "GET",
+      headers: { "X-Requested-With": "fetch" },
+      credentials: "same-origin",
+      signal: resultsController.signal
+    })
+      .then(function (response) {
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.text();
+      })
+      .then(function (html) {
+        results.innerHTML = html;
+        results.classList.remove("is-loading");
+        history.replaceState(null, "", url);
+      })
+      .catch(function (error) {
+        if (error.name === "AbortError") return;
+        results.classList.remove("is-loading");
+        results.innerHTML =
+          '<div class="empty-pro"><div class="empty-ico">!</div>' +
+          '<h3>دریافت پروژه‌ها با مشکل روبه‌رو شد</h3>' +
+          '<p>اتصال را بررسی کنید و دوباره تلاش کنید.</p></div>';
+      });
+  }
+
+  function loadSuggestions() {
+    const query = input.value.trim();
+
+    if (query.length < 2) {
+      if (suggestController) suggestController.abort();
+      hideSuggestions();
+      return;
+    }
+
+    if (suggestController) suggestController.abort();
+    suggestController = new AbortController();
+
+    fetch(suggestUrl + "?q=" + encodeURIComponent(query), {
+      method: "GET",
+      credentials: "same-origin",
+      signal: suggestController.signal
+    })
+      .then(function (response) {
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.json();
+      })
+      .then(function (data) {
+        box.innerHTML = "";
+        activeSuggestion = -1;
+
+        const suggestions = Array.isArray(data.suggestions) ? data.suggestions : [];
+        if (!suggestions.length) {
+          hideSuggestions();
+          return;
+        }
+
+        suggestions.forEach(function (text, index) {
+          const item = document.createElement("li");
+          item.id = "project-suggestion-" + index;
+          item.setAttribute("role", "option");
+          item.setAttribute("aria-selected", "false");
+          item.textContent = text;
+
+          item.addEventListener("mousedown", function (event) {
+            // جلوگیری از blur شدن input پیش از انتخاب پیشنهاد
+            event.preventDefault();
+            input.value = text;
+            hideSuggestions();
+            loadResults();
+          });
+
+          box.appendChild(item);
+        });
+
+        box.hidden = false;
+        input.setAttribute("aria-expanded", "true");
+      })
+      .catch(function (error) {
+        if (error.name !== "AbortError") hideSuggestions();
+      });
+  }
+
+  function scheduleResults() {
+    window.clearTimeout(resultsTimer);
+    resultsTimer = window.setTimeout(loadResults, 350);
+  }
+
+  function scheduleSuggestions() {
+    window.clearTimeout(suggestTimer);
+    suggestTimer = window.setTimeout(loadSuggestions, 250);
+  }
+
+  input.addEventListener("input", function () {
+    scheduleResults();
+    scheduleSuggestions();
+  });
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    window.clearTimeout(resultsTimer);
+    window.clearTimeout(suggestTimer);
+    hideSuggestions();
+    loadResults();
+  });
+
+  form.addEventListener("change", function (event) {
+    if (event.target && event.target.type !== "number") {
+      loadResults();
+    }
+  });
+
+  form.addEventListener("input", function (event) {
+    if (event.target && event.target.type === "number") {
+      scheduleResults();
+    }
+  });
+
+  results.addEventListener("change", function (event) {
+    if (!event.target || event.target.name !== "sort") return;
+
+    let sortInput = form.querySelector('input[name="sort"]');
+    if (!sortInput) {
+      sortInput = document.createElement("input");
+      sortInput.type = "hidden";
+      sortInput.name = "sort";
+      form.appendChild(sortInput);
+    }
+
+    sortInput.value = event.target.value;
+    loadResults();
+  });
+
+  toggle.addEventListener("click", function () {
+    const isOpen = panel.classList.toggle("open");
+    toggle.setAttribute("aria-expanded", String(isOpen));
+    toggle.classList.toggle("is-open", isOpen);
+  });
+
+  input.addEventListener("keydown", function (event) {
+    const items = box.querySelectorAll('[role="option"]');
+    if (box.hidden || !items.length) return;
+
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      activeSuggestion = event.key === "ArrowDown"
+        ? (activeSuggestion + 1) % items.length
+        : (activeSuggestion - 1 + items.length) % items.length;
+
+      items.forEach(function (item, index) {
+        const selected = index === activeSuggestion;
+        item.classList.toggle("active", selected);
+        item.setAttribute("aria-selected", String(selected));
+      });
+
+      input.setAttribute("aria-activedescendant", items[activeSuggestion].id);
+    } else if (event.key === "Enter" && activeSuggestion >= 0) {
+      event.preventDefault();
+      input.value = items[activeSuggestion].textContent;
+      hideSuggestions();
+      loadResults();
+    } else if (event.key === "Escape") {
+      hideSuggestions();
+    }
+  });
+
+  input.addEventListener("blur", function () {
+    // تا انتخاب با mousedown فرصت اجرا داشته باشد.
+    window.setTimeout(hideSuggestions, 120);
+  });
+
+  // کلیک روی لینک‌های صفحه‌بندی را به‌صورت درخواست عادی انجام می‌دهیم؛
+  // بنابراین در صورت نبود JavaScript نیز صفحه‌بندی همچنان کار می‌کند.
+})();
 </script>
 {% endblock %}

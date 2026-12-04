@@ -1,47 +1,164 @@
 {% extends "base.html" %}
-{% block title %}پروفایل من{% endblock %}
+{% load static humanize %}
+{% block title %}پروفایل حرفه‌ای من{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/profile.css' %}">{% endblock %}
+
 {% block content %}
-<section class="card">
-  <h1>پروفایل من</h1>
+<div class="pf">
+  <div class="pf-pagehead">
+    <h1>پروفایل حرفه‌ای من</h1>
+    <a class="pf-btn" href="{% url 'profiles:public' user.pk %}">مشاهده‌ی پروفایل عمومی</a>
+  </div>
 
-  {% if rating.count %}
-  <p>میانگین امتیاز شما: {{ rating.average|floatformat:1 }} از ۵ ({{ rating.count }} نظر)</p>
-  {% endif %}
-  <p><a href="{% url 'profiles:public' user.pk %}">مشاهده‌ی پروفایل عمومی من</a></p>
+  {# the avatar-removal form lives outside the main form (forms cannot be nested) #}
+  <form id="avatar-remove-form" method="post" action="{% url 'profiles:avatar_remove' %}"
+        onsubmit="return confirm('عکس پروفایل حذف شود؟');">{% csrf_token %}</form>
 
-  <form method="post" novalidate id="profile-form">
-    {% csrf_token %}
-    {% if form.non_field_errors %}
-      <div class="alert alert-error">{{ form.non_field_errors }}</div>
-    {% endif %}
+  <div class="pf-grid">
+    <div class="pf-stack">
 
-    <div class="field">
-      <label>ایمیل</label>
-      <input type="email" value="{{ user.email }}" disabled>
+      {# ---------------------------------------------------- basic info #}
+      <section class="pf-card" id="basic">
+        <div class="pf-card__head"><h2 class="pf-card__title">اطلاعات پایه</h2></div>
+        <form method="post" enctype="multipart/form-data" class="pf-form">
+          {% csrf_token %}
+          {{ form.non_field_errors }}
+
+          <div class="pf-avatar-edit">
+            {% include "profiles/_avatar.html" with u=user p=profile size="lg" %}
+            <div class="pf-field" style="flex:1;min-width:220px">
+              <label for="{{ form.avatar.id_for_label }}">عکس پروفایل</label>
+              {{ form.avatar }}
+              {{ form.avatar.errors }}
+              <small>JPG، PNG یا WebP، حداکثر ۳ مگابایت. عکس به‌صورت مربع برش می‌خورد.</small>
+              {% if profile.avatar_path %}
+                <div><button type="submit" form="avatar-remove-form" class="pf-btn pf-btn--sm pf-btn--danger">حذف عکس فعلی</button></div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="pf-form__row">
+            {% include "profiles/_field.html" with f=form.first_name %}
+            {% include "profiles/_field.html" with f=form.last_name %}
+          </div>
+          {% include "profiles/_field.html" with f=form.professional_title %}
+          {% include "profiles/_field.html" with f=form.bio %}
+          <div class="pf-form__row">
+            {% include "profiles/_field.html" with f=form.location %}
+            {% include "profiles/_field.html" with f=form.hourly_rate %}
+          </div>
+          {% include "profiles/_field.html" with f=form.availability %}
+          {% include "profiles/_field.html" with f=form.skills %}
+
+          <div class="pf-actions"><button type="submit" class="pf-btn pf-btn--primary">ذخیره‌ی تغییرات</button></div>
+        </form>
+      </section>
+
+      {# ------------------------------------------------------ portfolio #}
+      <section class="pf-card" id="portfolio">
+        <div class="pf-card__head">
+          <h2 class="pf-card__title">نمونه‌کارها <small>({{ sections.portfolio|length }} از {{ limits.portfolio }})</small></h2>
+          {% if can_add.portfolio %}<a class="pf-btn pf-btn--sm pf-btn--primary" href="{% url 'profiles:item_new' 'portfolio' %}">افزودن نمونه‌کار</a>{% endif %}
+        </div>
+        <div class="pf-rows">
+          {% for it in sections.portfolio %}
+            <div class="pf-row">
+              <div class="pf-row__thumb">{% if it.image_path %}<img src="{% url 'profiles:portfolio_image' it.pk %}" alt="">{% endif %}</div>
+              <div class="pf-row__main"><strong>{{ it.title }}</strong><small>{{ it.description|default_if_none:""|truncatechars:80 }}</small></div>
+              <div class="pf-row__actions">
+                <a class="pf-btn pf-btn--sm" href="{% url 'profiles:item_edit' 'portfolio' it.pk %}">ویرایش</a>
+                <form method="post" action="{% url 'profiles:item_delete' 'portfolio' it.pk %}" onsubmit="return confirm('این نمونه‌کار حذف شود؟');">{% csrf_token %}<button type="submit" class="pf-btn pf-btn--sm pf-btn--danger">حذف</button></form>
+              </div>
+            </div>
+          {% empty %}
+            <p class="pf-empty">هنوز نمونه‌کاری اضافه نکرده‌اید. نمونه‌کار مهم‌ترین عامل اعتماد کارفرماهاست.</p>
+          {% endfor %}
+        </div>
+      </section>
+
+      {# ----------------------------------------------------- work history #}
+      <section class="pf-card" id="work">
+        <div class="pf-card__head">
+          <h2 class="pf-card__title">سوابق کاری <small>({{ sections.work|length }} از {{ limits.work }})</small></h2>
+          {% if can_add.work %}<a class="pf-btn pf-btn--sm pf-btn--primary" href="{% url 'profiles:item_new' 'work' %}">افزودن سابقه‌ی کاری</a>{% endif %}
+        </div>
+        <div class="pf-rows">
+          {% for it in sections.work %}
+            <div class="pf-row">
+              <div class="pf-row__main"><strong>{{ it.position }} · {{ it.company }}</strong><small>{{ it.period }}</small></div>
+              <div class="pf-row__actions">
+                <a class="pf-btn pf-btn--sm" href="{% url 'profiles:item_edit' 'work' it.pk %}">ویرایش</a>
+                <form method="post" action="{% url 'profiles:item_delete' 'work' it.pk %}" onsubmit="return confirm('این سابقه حذف شود؟');">{% csrf_token %}<button type="submit" class="pf-btn pf-btn--sm pf-btn--danger">حذف</button></form>
+              </div>
+            </div>
+          {% empty %}
+            <p class="pf-empty">هنوز سابقه‌ی کاری اضافه نکرده‌اید.</p>
+          {% endfor %}
+        </div>
+      </section>
+
+      {# ------------------------------------------------------- education #}
+      <section class="pf-card" id="education">
+        <div class="pf-card__head">
+          <h2 class="pf-card__title">سوابق تحصیلی <small>({{ sections.education|length }} از {{ limits.education }})</small></h2>
+          {% if can_add.education %}<a class="pf-btn pf-btn--sm pf-btn--primary" href="{% url 'profiles:item_new' 'education' %}">افزودن سابقه‌ی تحصیلی</a>{% endif %}
+        </div>
+        <div class="pf-rows">
+          {% for it in sections.education %}
+            <div class="pf-row">
+              <div class="pf-row__main"><strong>{{ it.degree }}{% if it.field_of_study %} · {{ it.field_of_study }}{% endif %}</strong><small>{{ it.school }} — {{ it.period }}</small></div>
+              <div class="pf-row__actions">
+                <a class="pf-btn pf-btn--sm" href="{% url 'profiles:item_edit' 'education' it.pk %}">ویرایش</a>
+                <form method="post" action="{% url 'profiles:item_delete' 'education' it.pk %}" onsubmit="return confirm('این سابقه حذف شود؟');">{% csrf_token %}<button type="submit" class="pf-btn pf-btn--sm pf-btn--danger">حذف</button></form>
+              </div>
+            </div>
+          {% empty %}
+            <p class="pf-empty">هنوز سابقه‌ی تحصیلی اضافه نکرده‌اید.</p>
+          {% endfor %}
+        </div>
+      </section>
+
+      {# ----------------------------------------------------- certificates #}
+      <section class="pf-card" id="certificate">
+        <div class="pf-card__head">
+          <h2 class="pf-card__title">گواهی‌نامه‌ها <small>({{ sections.certificate|length }} از {{ limits.certificate }})</small></h2>
+          {% if can_add.certificate %}<a class="pf-btn pf-btn--sm pf-btn--primary" href="{% url 'profiles:item_new' 'certificate' %}">افزودن گواهی‌نامه</a>{% endif %}
+        </div>
+        <div class="pf-rows">
+          {% for it in sections.certificate %}
+            <div class="pf-row">
+              <div class="pf-row__main"><strong>{{ it.title }}</strong><small>{{ it.issuer|default_if_none:"" }}{% if it.period %} — {{ it.period }}{% endif %}</small></div>
+              <div class="pf-row__actions">
+                <a class="pf-btn pf-btn--sm" href="{% url 'profiles:item_edit' 'certificate' it.pk %}">ویرایش</a>
+                <form method="post" action="{% url 'profiles:item_delete' 'certificate' it.pk %}" onsubmit="return confirm('این گواهی‌نامه حذف شود؟');">{% csrf_token %}<button type="submit" class="pf-btn pf-btn--sm pf-btn--danger">حذف</button></form>
+              </div>
+            </div>
+          {% empty %}
+            <p class="pf-empty">هنوز گواهی‌نامه‌ای اضافه نکرده‌اید.</p>
+          {% endfor %}
+        </div>
+      </section>
     </div>
 
-    {% for field in form %}
-      <div class="field">
-        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-        {{ field }}
-        {% for e in field.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
-      </div>
-    {% endfor %}
+    {# ============================================================ sidebar #}
+    <aside class="pf-aside">
+      <section class="pf-card">
+        <h2 class="pf-card__title" style="margin-bottom:12px">کامل بودن پروفایل: {{ completion.percent }}٪</h2>
+        <div class="pf-meter" role="progressbar" aria-valuenow="{{ completion.percent }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ completion.percent }}%"></span></div>
+        <ul class="pf-checklist">
+          {% for label, ok in completion.steps %}<li{% if ok %} class="is-done"{% endif %}>{{ label }}</li>{% endfor %}
+        </ul>
+      </section>
 
-    <div class="form-actions">
-      <button type="submit" class="btn" id="save-btn">ذخیره</button>
-    </div>
-  </form>
-</section>
-
-<script>
-  document.getElementById("profile-form").addEventListener("submit", function (e) {
-    var form = e.target;
-    if (form.dataset.submitting) { e.preventDefault(); return; }
-    form.dataset.submitting = "1";
-    var btn = document.getElementById("save-btn");
-    btn.disabled = true;
-    btn.textContent = "در حال ذخیره...";
-  });
-</script>
+      <section class="pf-card">
+        <h2 class="pf-card__title" style="margin-bottom:12px">آمار شما</h2>
+        <dl class="pf-dl">
+          <div><dt>پروژه‌های تکمیل‌شده (فریلنسر)</dt><dd>{{ stats.as_freelancer }}</dd></div>
+          <div><dt>پروژه‌های تکمیل‌شده (کارفرما)</dt><dd>{{ stats.as_employer }}</dd></div>
+          <div><dt>میانگین امتیاز</dt><dd>{% if rating.count %}{{ rating.average|floatformat:1 }} از ۵ ({{ rating.count }} نظر){% else %}—{% endif %}</dd></div>
+        </dl>
+      </section>
+    </aside>
+  </div>
+</div>
 {% endblock %}

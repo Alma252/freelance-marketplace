@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if obj %}ویرایش{% else %}افزودن{% endif %} {{ kind.singular }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/profile.css' %}">{% endblock %}
+
+{% block content %}
+<div class="pf">
+  <div class="pf-card" style="max-width:720px;margin:0 auto">
+    <div class="pf-card__head"><h1 class="pf-card__title" style="font-size:1.25rem">{% if obj %}ویرایش{% else %}افزودن{% endif %} {{ kind.singular }}</h1></div>
+
+    <form method="post"{% if kind.has_image %} enctype="multipart/form-data"{% endif %} class="pf-form">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for f in form %}
+        {% if f.name == "remove_image" and not obj.image_path %}{% else %}
+          {% if f.name == "image" and obj.image_path %}
+            <div class="pf-preview"><img src="{% url 'profiles:portfolio_image' obj.pk %}" alt=""></div>
+          {% endif %}
+          {% include "profiles/_field.html" with f=f %}
+        {% endif %}
+      {% endfor %}
+      {% if kind.has_image %}<small>تصویر JPG، PNG یا WebP با حداکثر ۵ مگابایت؛ به‌صورت خودکار بهینه می‌شود.</small>{% endif %}
+      <div class="pf-actions">
+        <button type="submit" class="pf-btn pf-btn--primary">ذخیره</button>
+        <a href="{% url 'profiles:me' %}#{{ kind.key }}">انصراف</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  // "still working / still studying": the end fields are disabled (and not submitted)
+  var box = document.querySelector("#id_is_current, #id_in_progress");
+  if (!box) return;
+  var end = [].slice.call(document.querySelectorAll("#id_end_month, #id_end_year"));
+  function sync() {
+    end.forEach(function (el) { el.disabled = box.checked; if (box.checked) el.value = ""; });
+  }
+  box.addEventListener("change", sync);
+  sync();
+})();
+</script>
+{% endblock %}

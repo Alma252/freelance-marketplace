@@ -1,0 +1,10 @@
+<div class="pf-field{% if f.errors %} has-error{% endif %}">
+  {% if f.field.widget.input_type == "checkbox" %}
+    <label class="pf-check">{{ f }} {{ f.label }}</label>
+  {% else %}
+    <label for="{{ f.id_for_label }}">{{ f.label }}</label>
+    {{ f }}
+  {% endif %}
+  {% if f.help_text %}<small>{{ f.help_text }}</small>{% endif %}
+  {{ f.errors }}
+</div>

@@ -1,52 +1,288 @@
-{% load static %}<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Marketplace Freelance{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'css/app.css' %}">
-  <script src="{% static 'js/password-toggle.js' %}" defer></script>
-</head>
-<body>
-  <header class="site-header">
-    <nav class="navbar" aria-label="منوی اصلی">
-      <a class="brand" href="{% url 'accounts:home' %}">Marketplace Freelance</a>
-      <ul class="nav-links">
-        {% block nav_links %}
-        {% if user.is_authenticated %}
-          <li><a href="{% url 'projects:list' %}">پروژه‌ها</a></li>
-        {% endif %}
-        {% if not user_is_admin %}
-          <li><a href="{% url 'projects:create' %}">پروژه جدید</a></li>
-          <li><a href="{% url 'projects:mine' %}">پروژه‌های من</a></li>
-          <li><a href="{% url 'proposals:mine' %}">پیشنهادهای من</a></li>
-          <li><a href="{% url 'profiles:me' %}">پروفایل</a></li>
-          <li><a href="{% url 'workspace:list' %}">فضاهای کاری{% if unread_message_count %} <span class="badge">{{ unread_message_count }}</span>{% endif %}</a></li>
-        {% endif %}
+{% load static %}
 
-        {% endblock %}
-      </ul>
-      <div class="nav-auth">
-        {% if user.is_authenticated %}
-          <span class="nav-user">{{ user.first_name }} {{ user.last_name }}</span>
-          <form method="post" action="{% url 'accounts:logout' %}" class="inline-form">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-link">خروج</button>
-          </form>
-        {% else %}
-          <a href="{% url 'accounts:login' %}">ورود</a>
-          <a class="btn" href="{% url 'accounts:signup' %}">ثبت‌نام</a>
-        {% endif %}
-      </div>
+<!DOCTYPE html>
+
+<html lang="fa" dir="rtl">
+
+<head>     <meta charset="utf-8">     <meta name="viewport" content="width=device-width, initial-scale=1">
+
+
+<title>{% block title %}Marketplace Freelance{% endblock %}</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="{% static 'css/app.css' %}">
+<link rel="stylesheet" href="{% static 'css/main.css' %}">
+
+<script src="{% static 'js/password-toggle.js' %}" defer></script>
+<script src="{% static 'js/main.js' %}" defer></script>
+
+{% block extra_head %}{% endblock %}
+
+
+</head>
+
+<body class="{% block body_class %}{% endblock %}">
+
+
+<a class="skip-link" href="#main">پرش به محتوا</a>
+
+<!-- Header -->
+<header class="site-header" id="site-header">
+
+    <nav class="navbar" aria-label="منوی اصلی">
+
+        <a class="brand" href="{% url 'accounts:home' %}" aria-label="صفحه اصلی">
+            <span class="brand-mark" aria-hidden="true">M</span>
+            <span class="brand-text">Market Place</span>
+        </a>
+
+        <button class="nav-toggle"
+                id="nav-toggle"
+                aria-label="باز و بسته کردن منو"
+                aria-expanded="false"
+                aria-controls="nav-menu">
+
+            <span></span>
+            <span></span>
+            <span></span>
+
+        </button>
+
+        <div class="nav-menu" id="nav-menu">
+
+            <ul class="nav-links">
+
+                {% block nav_links %}
+
+                    {% if user.is_authenticated %}
+
+                        <li>
+                            <a href="{% url 'projects:list' %}">پروژه‌ها</a>
+                        </li>
+
+                        {% if not user_is_admin %}
+
+                            <li>
+                                <a href="{% url 'projects:mine' %}">پروژه‌های من</a>
+                            </li>
+
+                            <li>
+                                <a href="{% url 'proposals:mine' %}">پیشنهادهای من</a>
+                            </li>
+
+                            <li>
+                                <a href="{% url 'workspace:list' %}">
+                                    فضاهای کاری
+
+                                    {% if unread_message_count %}
+                                        <span class="nav-badge">
+                                            {{ unread_message_count }}
+                                        </span>
+                                    {% endif %}
+
+                                </a>
+                            </li>
+
+                        {% endif %}
+
+                    {% else %}
+
+                        <li>
+                            <a href="{% url 'accounts:login' %}">یافتن پروژه</a>
+                        </li>
+
+                        <li>
+                            <a href="{% url 'accounts:home' %}#how-it-works">نحوه کار</a>
+                        </li>
+
+                        <li>
+                            <a href="{% url 'accounts:home' %}#categories">دسته‌بندی‌ها</a>
+                        </li>
+
+                    {% endif %}
+
+                {% endblock %}
+
+            </ul>
+
+            <!-- Authentication Menu -->
+            <div class="nav-auth">
+
+                {% if user.is_authenticated %}
+
+                    {% if not user_is_admin %}
+                        <a class="btn btn-outline btn-sm" href="{% url 'projects:create' %}">
+                            + پروژه جدید
+                        </a>
+                    {% endif %}
+
+                    <div class="user-menu">
+
+                        <button class="user-btn"
+                                id="user-btn"
+                                aria-haspopup="true"
+                                aria-expanded="false">
+
+                            <span class="avatar" aria-hidden="true">
+                                {{ user.first_name|slice:":1" }}
+                            </span>
+
+                            <span class="user-name">
+                                {{ user.first_name }}
+                            </span>
+
+                            <span class="chev" aria-hidden="true">▾</span>
+
+                        </button>
+
+                        <div class="user-dropdown" id="user-dropdown" hidden>
+
+                            <div class="user-dropdown-head">
+                                <strong>
+                                    {{ user.first_name }} {{ user.last_name }}
+                                </strong>
+
+                                <span>{{ user.email }}</span>
+                            </div>
+
+                            {% if not user_is_admin %}
+                                <a href="{% url 'profiles:me' %}">
+                                    پروفایل من
+                                </a>
+                            {% endif %}
+
+                            <form method="post" action="{% url 'accounts:logout' %}">
+                                {% csrf_token %}
+
+                                <button type="submit" class="dropdown-logout">
+                                    خروج از حساب
+                                </button>
+                            </form>
+
+                        </div>
+
+                    </div>
+
+                {% else %}
+
+                    <a class="btn btn-ghost" href="{% url 'accounts:login' %}">
+                        ورود
+                    </a>
+
+                    <a class="btn btn-primary" href="{% url 'accounts:signup' %}">
+                        ثبت‌نام
+                    </a>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
     </nav>
-  </header>
-  <main>
+
+</header>
+
+<!-- Main Content -->
+<main id="main">
+
     {% if messages %}
-      {% for message in messages %}
-        <div class="alert alert-{{ message.tags }}" role="status">{{ message }}</div>
-      {% endfor %}
+
+        <div class="container messages">
+
+            {% for message in messages %}
+
+                <div class="alert alert-{{ message.tags }}" role="status">
+                    {{ message }}
+                </div>
+
+            {% endfor %}
+
+        </div>
+
     {% endif %}
+
     {% block content %}{% endblock %}
-  </main>
-</body>
-</html>
+
+</main>
+
+<!-- Footer -->
+{% block footer %}
+
+    <footer class="site-footer">
+
+        <div class="container footer-grid">
+
+            <div class="footer-brand">
+
+                <a class="brand" href="{% url 'accounts:home' %}">
+                    <span class="brand-mark" aria-hidden="true">M</span>
+                    <span class="brand-text">Market Place</span>
+                </a>
+
+                <p>
+                    بازار آنلاین فریلنسرها و کارفرماها؛
+                    پروژه ثبت کنید، پیشنهاد بدهید و کار را به بهترین‌ها بسپارید.
+                </p>
+
+            </div>
+
+            <div>
+                <h4>کارفرمایان</h4>
+
+                <ul>
+                    <li>
+                        <a href="{% url 'projects:create' %}">ثبت پروژه</a>
+                    </li>
+
+                    <li>
+                        <a href="{% url 'projects:mine' %}">پروژه‌های من</a>
+                    </li>
+                </ul>
+            </div>
+
+            <div>
+                <h4>فریلنسرها</h4>
+
+                <ul>
+                    <li>
+                        <a href="{% url 'projects:list' %}">یافتن پروژه</a>
+                    </li>
+
+                    <li>
+                        <a href="{% url 'proposals:mine' %}">پیشنهادهای من</a>
+                    </li>
+                </ul>
+            </div>
+
+            <div>
+                <h4>حساب کاربری</h4>
+
+                <ul>
+                    <li>
+                        <a href="{% url 'accounts:login' %}">ورود</a>
+                    </li>
+
+                    <li>
+                        <a href="{% url 'accounts:signup' %}">ثبت‌نام</a>
+                    </li>
+                </ul>
+            </div>
+
+        </div>
+
+        <div class="container footer-bottom">
+            <span>© پروژه درس آزمایشگاه مهندسی نرم‌افزار</span>
+        </div>
+
+    </footer>
+
+{% endblock %}
+
+{% block extra_js %}{% endblock %}
+
+
+</body> </html>

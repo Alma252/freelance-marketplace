@@ -1,19 +1,31 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}فضاهای کاری من{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/workspace.css' %}">{% endblock %}
+
 {% block content %}
-<section>
-  <h1>فضاهای کاری من</h1>
-  {% for p in projects %}
-    <article class="card">
-      <h2><a href="{% url 'workspace:detail' p.pk %}">{{ p.title }}</a></h2>
-      <p>
-        وضعیت: <span class="status status-{{ p.status }}">{{ p.get_status_display }}</span>
-        | نقش شما: {% if p.is_employer %}کارفرما{% else %}فریلنسر{% endif %}
-        {% if p.unread %}| <span class="badge">{{ p.unread }} پیام خوانده‌نشده</span>{% endif %}
-      </p>
-    </article>
-  {% empty %}
-    <p>هنوز در هیچ فضای کاری‌ای عضو نیستید.</p>
-  {% endfor %}
-</section>
+<div class="ws">
+  <h1 style="font-size:1.45rem;margin-bottom:16px">فضاهای کاری من</h1>
+
+  <div class="ws-list">
+    {% for p in projects %}
+      <a class="ws-row" href="{% url 'workspace:detail' p.pk %}">
+        <div class="ws-row__main">
+          <div class="ws-row__title">{{ p.title }}</div>
+          <div class="ws-row__meta">
+            <span class="ws-pill ws-pill--{{ p.status }}">{{ p.get_status_display }}</span>
+            <span class="ws-chip">{% if p.is_employer %}کارفرما{% else %}فریلنسر{% endif %}</span>
+            <small>آخرین به‌روزرسانی: {{ p.updated_at|date:"Y/m/d" }}</small>
+          </div>
+        </div>
+        {% if p.unread %}<span class="ws-row__unread">{{ p.unread }} پیام جدید</span>{% endif %}
+      </a>
+    {% empty %}
+      <div class="ws-card ws-empty">
+        <p>هنوز در هیچ فضای کاری‌ای عضو نیستید.</p>
+        <small>بعد از پذیرفته شدن یک پیشنهاد، فضای کاری پروژه این‌جا ظاهر می‌شود.</small>
+      </div>
+    {% endfor %}
+  </div>
+</div>
 {% endblock %}

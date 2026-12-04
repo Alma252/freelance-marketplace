@@ -1,51 +1,368 @@
+
 {% extends "base.html" %}
-{% block title %}{{ project.title }}{% endblock %}
+
+{% block title %}{{ project.title }} | جزئیات پروژه{% endblock %}
+{% block body_class %}page-project-detail{% endblock %}
+
 {% block content %}
-<article class="card">
-  <h1>{{ project.title }}</h1>
-  <p class="meta">
-    <span class="badge">{{ project.get_status_display }}</span>
-    <span class="badge">{{ project.get_pricing_type_display }}</span>
-  </p>
 
-  <h2>توضیحات</h2>
-  <p style="white-space: pre-line">{{ project.description }}</p>
+<div class="project-detail-page">
 
-  <dl class="details">
-    <dt>کارفرما</dt>
-    <dd>{{ project.employer.first_name }} {{ project.employer.last_name }}</dd>
+    <div class="detail-breadcrumb">
+        <a href="{% url 'projects:list' %}">پروژه‌ها</a>
+        <span>←</span>
+        <span>جزئیات پروژه</span>
+    </div>
 
-    <dt>{% if project.pricing_type == "hourly" %}نرخ ساعتی{% else %}بودجه{% endif %}</dt>
-    <dd>{{ project.budget|floatformat:"0g" }} تومان</dd>
+    <div class="detail-layout">
 
-    <dt>مهلت تحویل</dt>
-    <dd>{% if project.deadline %}{{ project.deadline|date:"Y/m/d" }}{% else %}ثبت نشده{% endif %}</dd>
+        <!-- Main Content -->
+        <main class="detail-main">
 
-    <dt>تاریخ انتشار</dt>
-    <dd>{{ project.created_at|date:"Y/m/d" }}</dd>
+            <!-- Project Header -->
+            <section class="detail-card project-intro">
 
-    <dt>دسته‌بندی‌ها</dt>
-    <dd>{% for c in project.categories.all %}<span class="tag">{{ c.title }}</span>{% empty %}—{% endfor %}</dd>
+                <div class="detail-topline">
+                    <div class="detail-badges">
+                        <span class="detail-badge status-badge">
+                            <span class="status-dot"></span>
+                            {{ project.get_status_display }}
+                        </span>
 
-    <dt>مهارت‌های موردنیاز</dt>
-    <dd>{% for s in project.skills.all %}<span class="tag tag-skill">{{ s.name }}</span>{% empty %}—{% endfor %}</dd>
-  </dl>
-    {% if is_owner and project.status == "draft" or is_owner and project.status == "open" %}
-    <p><a class="btn" href="{% url 'projects:edit' project.pk %}">ویرایش پروژه</a></p>
-    {% endif %}
+                        <span class="detail-badge pricing-badge">
+                            {{ project.get_pricing_type_display }}
+                        </span>
+                    </div>
 
-    {% if can_open_workspace %}
-      <a class="btn" href="{% url 'workspace:detail' project.pk %}">ورود به فضای کاری</a>
-    {% endif %}
+                    <span class="detail-date">
+                        انتشار:
+                        {{ project.created_at|date:"Y/m/d" }}
+                    </span>
+                </div>
 
-      {% if project.status == "open" and not is_owner and not user_is_admin %}
-        {% if existing_proposal %}
-          <p class="alert alert-info">قبلاً پیشنهاد داده‌اید ({{ existing_proposal.get_status_display }}).
-            <a href="{% url 'proposals:mine' %}">پیشنهادهای من</a></p>
-        {% else %}
-          <p><a class="btn" href="{% url 'proposals:submit' project.pk %}">ارسال پیشنهاد</a></p>
-        {% endif %}
-      {% endif %}
-  <p><a href="{% url 'projects:list' %}">← بازگشت به فهرست</a></p>
-</article>
+                <h1 class="detail-title">{{ project.title }}</h1>
+
+                <div class="detail-subtitle">
+                    <span class="detail-subtitle-icon">◷</span>
+                    پروژه منتشرشده در بازار کار فریلنسری
+                </div>
+
+                <div class="detail-divider"></div>
+
+                <div class="detail-summary">
+
+                    <div class="summary-item">
+                        <span class="summary-icon">💰</span>
+                        <div>
+                            <small>
+                                {% if project.pricing_type == "hourly" %}
+                                    نرخ ساعتی
+                                {% else %}
+                                    بودجه پروژه
+                                {% endif %}
+                            </small>
+                            <strong>
+                                {{ project.budget|floatformat:"0g" }}
+                                <span>تومان</span>
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div class="summary-item">
+                        <span class="summary-icon">📅</span>
+                        <div>
+                            <small>مهلت تحویل</small>
+                            <strong>
+                                {% if project.deadline %}
+                                    {{ project.deadline|date:"Y/m/d" }}
+                                {% else %}
+                                    تعیین نشده
+                                {% endif %}
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div class="summary-item">
+                        <span class="summary-icon">🗂</span>
+                        <div>
+                            <small>تعداد دسته‌بندی‌ها</small>
+                            <strong>{{ project.categories.count }}</strong>
+                        </div>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- Description -->
+            <section class="detail-card description-card">
+
+                <div class="section-heading">
+                    <span class="section-heading-icon">▤</span>
+                    <h2>درباره این پروژه</h2>
+                </div>
+
+                <div class="project-description">
+                    {{ project.description|linebreaksbr }}
+                </div>
+
+            </section>
+
+            <!-- Categories -->
+            <section class="detail-card">
+
+                <div class="section-heading">
+                    <span class="section-heading-icon">◈</span>
+                    <h2>دسته‌بندی پروژه</h2>
+                </div>
+
+                <div class="detail-tags">
+                    {% for c in project.categories.all %}
+                        <span class="detail-tag category-tag">
+                            {{ c.title }}
+                        </span>
+                    {% empty %}
+                        <span class="no-detail-data">
+                            دسته‌بندی ثبت نشده است.
+                        </span>
+                    {% endfor %}
+                </div>
+
+            </section>
+
+            <!-- Skills -->
+            <section class="detail-card">
+
+                <div class="section-heading">
+                    <span class="section-heading-icon">✧</span>
+                    <h2>مهارت‌های موردنیاز</h2>
+                </div>
+
+                <p class="section-description">
+                    برای انجام این پروژه، آشنایی با مهارت‌های زیر موردنیاز است.
+                </p>
+
+                <div class="detail-tags">
+                    {% for s in project.skills.all %}
+                        <span class="detail-tag skill-tag">
+                            {{ s.name }}
+                        </span>
+                    {% empty %}
+                        <span class="no-detail-data">
+                            مهارت مشخصی ثبت نشده است.
+                        </span>
+                    {% endfor %}
+                </div>
+
+            </section>
+
+            <!-- Employer -->
+            <section class="detail-card employer-card">
+
+                <div class="section-heading">
+                    <span class="section-heading-icon">♙</span>
+                    <h2>اطلاعات کارفرما</h2>
+                </div>
+
+                <div class="employer-info">
+
+                    <div class="employer-avatar">
+                        {% if project.employer.first_name %}
+                            {{ project.employer.first_name|slice:":1"|upper }}
+                        {% elif project.employer.email %}
+                            {{ project.employer.email|slice:":1"|upper }}
+                        {% else %}
+                            ک
+                        {% endif %}
+                    </div>
+
+                    <div class="employer-details">
+                        <strong>
+                            {% if project.employer.get_full_name %}
+                                {{ project.employer.get_full_name }}
+                            {% elif project.employer.email %}
+                                {{ project.employer.email }}
+                            {% else %}
+                                کارفرما
+                            {% endif %}
+                        </strong>
+
+                        <span>ثبت‌کننده پروژه</span>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- Owner Actions -->
+            {% if is_owner %}
+                <section class="detail-card owner-actions">
+
+                    <div class="section-heading">
+                        <span class="section-heading-icon">⚙</span>
+                        <h2>مدیریت پروژه</h2>
+                    </div>
+
+                    <p class="section-description">
+                        از این قسمت می‌توانید پروژه خود را مدیریت کنید.
+                    </p>
+
+                    {% if project.status == "draft" or project.status == "open" %}
+                        <a class="detail-action edit-action"
+                           href="{% url 'projects:edit' project.pk %}">
+                            ویرایش پروژه
+                        </a>
+                    {% endif %}
+
+                    {% if can_open_workspace %}
+                        <a class="detail-action workspace-action"
+                           href="{% url 'workspace:detail' project.pk %}">
+                            ورود به فضای کاری
+                        </a>
+                    {% endif %}
+
+                </section>
+            {% endif %}
+
+            <a href="{% url 'projects:list' %}" class="back-to-projects">
+                <span>←</span>
+                بازگشت به فهرست پروژه‌ها
+            </a>
+
+        </main>
+
+        <!-- Sidebar -->
+        <aside class="detail-sidebar">
+
+            <section class="detail-card action-sidebar">
+
+                <span class="sidebar-eyebrow">فرصت همکاری</span>
+
+                <h2>آماده شروع همکاری هستید؟</h2>
+
+                <p class="sidebar-description">
+                    جزئیات پروژه را بررسی کنید و در صورت داشتن مهارت‌های لازم،
+                    پیشنهاد خود را برای کارفرما ارسال کنید.
+                </p>
+
+                <div class="sidebar-budget">
+                    <small>
+                        {% if project.pricing_type == "hourly" %}
+                            نرخ ساعتی پروژه
+                        {% else %}
+                            بودجه پیشنهادی
+                        {% endif %}
+                    </small>
+
+                    <strong>
+                        {{ project.budget|floatformat:"0g" }}
+                        <span>تومان</span>
+                    </strong>
+                </div>
+
+                {% if project.status == "open" and not is_owner and not user_is_admin %}
+
+                    {% if existing_proposal %}
+
+                        <div class="proposal-status">
+                            <span class="proposal-status-icon">✓</span>
+
+                            <strong>پیشنهاد شما ثبت شده است</strong>
+
+                            <p>
+                                وضعیت پیشنهاد:
+                                {{ existing_proposal.get_status_display }}
+                            </p>
+
+                            <a href="{% url 'proposals:mine' %}">
+                                مشاهده پیشنهادهای من
+                            </a>
+                        </div>
+
+                    {% else %}
+
+                        <a class="submit-proposal-button"
+                           href="{% url 'proposals:submit' project.pk %}">
+                            ارسال پیشنهاد
+                            <span>←</span>
+                        </a>
+
+                        <p class="sidebar-hint">
+                            قبل از ارسال پیشنهاد، توضیحات و مهارت‌های موردنیاز
+                            را به‌دقت بررسی کنید.
+                        </p>
+
+                    {% endif %}
+
+                {% elif is_owner %}
+
+                    <div class="sidebar-notice">
+                        این پروژه توسط حساب شما ثبت شده است.
+                    </div>
+
+                {% elif user_is_admin %}
+
+                    <div class="sidebar-notice">
+                        شما به عنوان مدیر وارد شده‌اید.
+                    </div>
+
+                {% else %}
+
+                    <div class="sidebar-notice">
+                        در حال حاضر امکان ارسال پیشنهاد برای این پروژه وجود ندارد.
+                    </div>
+
+                {% endif %}
+
+                <div class="sidebar-divider"></div>
+
+                <div class="sidebar-facts">
+
+                    <div>
+                        <span>وضعیت پروژه</span>
+                        <strong>{{ project.get_status_display }}</strong>
+                    </div>
+
+                    <div>
+                        <span>نوع پرداخت</span>
+                        <strong>{{ project.get_pricing_type_display }}</strong>
+                    </div>
+
+                    <div>
+                        <span>تاریخ انتشار</span>
+                        <strong>{{ project.created_at|date:"Y/m/d" }}</strong>
+                    </div>
+
+                    <div>
+                        <span>مهلت تحویل</span>
+                        <strong>
+                            {% if project.deadline %}
+                                {{ project.deadline|date:"Y/m/d" }}
+                            {% else %}
+                                مشخص نشده
+                            {% endif %}
+                        </strong>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <div class="sidebar-tip">
+                <span>✦</span>
+                <div>
+                    <strong>نکته برای فریلنسرها</strong>
+                    <p>
+                        هنگام ارسال پیشنهاد، مهارت‌ها و تجربه مرتبط خود را
+                        به‌صورت شفاف توضیح دهید.
+                    </p>
+                </div>
+            </div>
+
+        </aside>
+
+    </div>
+
+</div>
+
 {% endblock %}

@@ -7,6 +7,7 @@ from django.db.models import Count, Exists, OuterRef, Q
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+from decimal import Decimal, InvalidOperation
 
 from accounts.models import is_admin
 from proposals.models import Proposal
@@ -15,46 +16,103 @@ from .forms import ProjectForm
 from .lifecycle import EMPLOYER, LifecycleError, transition_project
 from .models import Category, Project
 
+SORTS = {
+    "newest": "-created_at",
+    "oldest": "created_at",
+    "budget_desc": "-budget",
+    "budget_asc": "budget",
+}
+
+
+def _parse_money(value):
+    """تبدیل امن ورودی بودجه به Decimal؛ مقدار نامعتبر را None برمی‌گرداند."""
+    try:
+        amount = Decimal(str(value or "").strip())
+    except (InvalidOperation, ValueError, TypeError):
+        return None
+
+    if not amount.is_finite() or amount < 0:
+        return None
+
+    return amount
+
 
 def _filtered_projects(request):
     q = (request.GET.get("q") or "").strip()
-    category_id = request.GET.get("category") or ""
+    category_id = (request.GET.get("category") or "").strip()
+    pricing = (request.GET.get("pricing") or "").strip()
+    sort = (request.GET.get("sort") or "newest").strip()
+
+    if sort not in SORTS:
+        sort = "newest"
+
+    budget_min_value = request.GET.get("budget_min", "")
+    budget_max_value = request.GET.get("budget_max", "")
+    budget_min = _parse_money(budget_min_value)
+    budget_max = _parse_money(budget_max_value)
 
     projects = (
         Project.objects.filter(status=Project.Status.OPEN)
         .select_related("employer")
         .prefetch_related("categories", "skills")
     )
+
     if q:
-        projects = projects.filter(Q(title__icontains=q) | Q(description__icontains=q))
+        projects = projects.filter(
+            Q(title__icontains=q) | Q(description__icontains=q)
+        )
+
     if category_id.isdigit():
         projects = projects.filter(categories__id=int(category_id))
-    return (
-        projects.distinct(),
-        q,
-        int(category_id) if category_id.isdigit() else None,
-    )
+    else:
+        category_id = ""
+
+    if pricing in (Project.PricingType.FIXED, Project.PricingType.HOURLY):
+        projects = projects.filter(pricing_type=pricing)
+    else:
+        pricing = ""
+
+    if budget_min is not None:
+        projects = projects.filter(budget__gte=budget_min)
+
+    if budget_max is not None:
+        projects = projects.filter(budget__lte=budget_max)
+
+    projects = projects.distinct().order_by(SORTS[sort], "-id")
+
+    filters = {
+        "q": q,
+        "selected_category": int(category_id) if category_id else None,
+        "pricing": pricing,
+        "sort": sort,
+        "budget_min": str(budget_min) if budget_min is not None else "",
+        "budget_max": str(budget_max) if budget_max is not None else "",
+    }
+
+    return projects, filters
 
 
 @login_required
 def project_list(request):
-    projects, q, selected_category = _filtered_projects(request)
+    projects, filters = _filtered_projects(request)
     page = Paginator(projects, 10).get_page(request.GET.get("page"))
 
-    # برای حفظ فیلترها در لینک‌های صفحه‌بندی
+    # حفظ تمام فیلترها در لینک‌های صفحه‌بندی
     params = request.GET.copy()
     params.pop("page", None)
 
     context = {
         "page": page,
+        "total": page.paginator.count,
         "categories": Category.objects.all(),
-        "q": q,
-        "selected_category": selected_category,
         "querystring": params.urlencode(),
+        **filters,
     }
-    # درخواست Live Search فقط بخش نتایج را می‌خواهد
+
+    # درخواست Live Search فقط HTML بخش نتایج را دریافت می‌کند.
     if request.headers.get("X-Requested-With") == "fetch":
         return render(request, "projects/_project_results.html", context)
+
     return render(request, "projects/project_list.html", context)
 
 

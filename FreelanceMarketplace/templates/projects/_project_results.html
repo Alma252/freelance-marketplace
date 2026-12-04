@@ -1,35 +1,156 @@
-{% for p in page %}
-  <article class="card project-card">
-    <h2><a href="{% url 'projects:detail' p.pk %}">{{ p.title }}</a></h2>
-    <p>{{ p.description|truncatechars:160 }}</p>
-    <p class="meta">
-      <span class="badge">{{ p.get_pricing_type_display }}</span>
-      {% if p.pricing_type == "hourly" %}
-        نرخ ساعتی: {{ p.budget|floatformat:"0g" }} تومان
-      {% else %}
-        بودجه: {{ p.budget|floatformat:"0g" }} تومان
+
+<div class="results-bar">
+  <p class="results-count">
+    <strong>{{ total }}</strong>
+    پروژه پیدا شد
+    {% if q %}برای «{{ q }}»{% endif %}
+  </p>
+
+  <label class="sort-box">
+    <span>مرتب‌سازی</span>
+    <select name="sort" aria-label="مرتب‌سازی پروژه‌ها">
+      <option value="newest" {% if sort == "newest" %}selected{% endif %}>جدیدترین</option>
+      <option value="oldest" {% if sort == "oldest" %}selected{% endif %}>قدیمی‌ترین</option>
+      <option value="budget_desc" {% if sort == "budget_desc" %}selected{% endif %}>بیشترین بودجه</option>
+      <option value="budget_asc" {% if sort == "budget_asc" %}selected{% endif %}>کمترین بودجه</option>
+    </select>
+  </label>
+</div>
+
+<div class="pcards">
+  {% for p in page %}
+    <article class="pcard">
+
+      <div class="pcard-top">
+        <div class="pcard-badges">
+          <span class="pbadge {% if p.pricing_type == 'hourly' %}pbadge-gold{% else %}pbadge-green{% endif %}">
+            {{ p.get_pricing_type_display }}
+          </span>
+
+          {% for c in p.categories.all|slice:":2" %}
+            <span class="pbadge pbadge-gray">{{ c.title }}</span>
+          {% endfor %}
+        </div>
+
+        <time class="pcard-date" datetime="{{ p.created_at|date:'Y-m-d' }}">
+          {{ p.created_at|date:"Y/m/d" }}
+        </time>
+      </div>
+
+      <h2 class="pcard-title">
+        <a href="{% url 'projects:detail' p.pk %}">{{ p.title }}</a>
+      </h2>
+
+      <p class="pcard-desc">
+        {{ p.description|truncatechars:190 }}
+      </p>
+
+      {% if p.skills.all %}
+        <div class="pcard-skills" aria-label="مهارت‌های موردنیاز">
+          {% for skill in p.skills.all|slice:":5" %}
+            <span class="pskill">{{ skill.name }}</span>
+          {% endfor %}
+
+          {% if p.skills.all|length > 5 %}
+            <span class="pskill pskill-more">
+              +{{ p.skills.all|length|add:"-5" }}
+            </span>
+          {% endif %}
+        </div>
       {% endif %}
-      · {{ p.created_at|date:"Y/m/d" }}
-    </p>
-    <p>
-      {% for c in p.categories.all %}<span class="tag">{{ c.title }}</span>{% endfor %}
-      {% for s in p.skills.all %}<span class="tag tag-skill">{{ s.name }}</span>{% endfor %}
-    </p>
-  </article>
-{% empty %}
-  <div class="card empty-state">
-    <p>پروژه‌ای با این مشخصات پیدا نشد.</p>
-  </div>
-{% endfor %}
+
+      <div class="pcard-foot">
+
+        <!-- Employer -->
+        <div class="pcard-client">
+          <span class="pavatar" aria-hidden="true">
+            {% if p.employer.first_name %}
+              {{ p.employer.first_name|slice:":1"|upper }}
+            {% elif p.employer.email %}
+              {{ p.employer.email|slice:":1"|upper }}
+            {% else %}
+              ک
+            {% endif %}
+          </span>
+
+          <span>
+            {% if p.employer.get_full_name %}
+              {{ p.employer.get_full_name }}
+            {% elif p.employer.email %}
+              {{ p.employer.email }}
+            {% else %}
+              کارفرما
+            {% endif %}
+          </span>
+        </div>
+
+        <!-- Budget -->
+        <div class="pcard-price">
+          <small>
+            {% if p.pricing_type == "hourly" %}
+              نرخ ساعتی
+            {% else %}
+              بودجه پروژه
+            {% endif %}
+          </small>
+
+          <strong>
+            {{ p.budget|floatformat:"0g" }}
+            <em>تومان</em>
+          </strong>
+        </div>
+
+        <!-- Project Detail -->
+        <a class="pcard-cta" href="{% url 'projects:detail' p.pk %}">
+          مشاهده جزئیات و ارسال پیشنهاد
+        </a>
+
+      </div>
+    </article>
+
+  {% empty %}
+
+    <div class="empty-pro">
+      <div class="empty-ico" aria-hidden="true">⌕</div>
+
+      <h3>پروژه‌ای با این مشخصات پیدا نشد</h3>
+
+      <p>
+        عبارت جست‌وجو را تغییر دهید یا بعضی از فیلترها را بردارید.
+      </p>
+
+      <a class="empty-reset" href="{% url 'projects:list' %}">
+        نمایش همه پروژه‌ها
+      </a>
+    </div>
+
+  {% endfor %}
+</div>
 
 {% if page.paginator.num_pages > 1 %}
-<nav class="pagination" aria-label="صفحه‌بندی">
-  {% if page.has_previous %}
-    <a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.previous_page_number }}">قبلی</a>
-  {% endif %}
-  <span>صفحه {{ page.number }} از {{ page.paginator.num_pages }}</span>
-  {% if page.has_next %}
-    <a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.next_page_number }}">بعدی</a>
-  {% endif %}
-</nav>
+  <nav class="ppager" aria-label="صفحه‌بندی پروژه‌ها">
+
+    {% if page.has_previous %}
+      <a class="pager-link"
+         href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.previous_page_number }}">
+        قبلی
+      </a>
+    {% else %}
+      <span class="pager-link is-disabled">قبلی</span>
+    {% endif %}
+
+    <span class="pager-current">
+      صفحه {{ page.number }} از {{ page.paginator.num_pages }}
+    </span>
+
+    {% if page.has_next %}
+      <a class="pager-link"
+         href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.next_page_number }}">
+        بعدی
+      </a>
+    {% else %}
+      <span class="pager-link is-disabled">بعدی</span>
+    {% endif %}
+
+  </nav>
 {% endif %}
