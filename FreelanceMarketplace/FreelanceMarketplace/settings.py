@@ -85,6 +85,9 @@ DATABASES = {
     }
 }
 
+# the tables are created by the SQL scripts in database/, also for the test database
+TEST_RUNNER = "FreelanceMarketplace.test_runner.SQLSchemaRunner"
+
 # --- Authentication ------------------------------------------------------------
 AUTH_USER_MODEL = "accounts.User"
 

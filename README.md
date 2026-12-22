@@ -34,7 +34,9 @@
 | پروژه‌های من | `/my-projects/` | وضعیت، تعداد پیشنهادها، انتشار Draft، ویرایش |
 | ارسال پیشنهاد | `/projects/<id>/proposal/` | مبلغ/نرخ، توضیحات، زمان تخمینی (و ساعت برای Hourly) |
 | پیشنهادهای من | `/my-proposals/` | وضعیت هر پیشنهاد و انصراف از پیشنهاد Pending |
-| بررسی پیشنهادها | `/projects/<id>/proposals/` | فقط مالک پروژه؛ پذیرش (اتمیک) یا رد پیشنهاد |
+| بررسی پیشنهادها | `/projects/<id>/proposals/` | فقط مالک پروژه؛ فهرست منتخب، گفتگو، ارسال قرارداد یا رد پیشنهاد |
+| قرارداد پیشنهادی (Offer) | `/offers/<id>/` | فقط دو طرف؛ پذیرش یا رد توسط فریلنسر، پس‌گرفتن توسط کارفرما |
+| پیام‌ها | `/messages/` | همه‌ی گفتگوهای کاربر، قبل و بعد از قرارداد |
 | پروفایل | `/profile/` | نام، عنوان حرفه‌ای، Bio، مکان و مهارت‌ها |
 
 ## قواعد کسب‌وکار (اعمال‌شده در Backend و دیتابیس)
@@ -44,7 +46,7 @@
 - فقط مالک می‌تواند پروژه‌ی خود را ویرایش کند (فقط در وضعیت Draft یا Open) و پیشنهادهای آن را مدیریت کند.
 - پیشنهاد فقط برای پروژه‌ی Open، نه برای پروژه‌ی خودِ کاربر، و حداکثر یکی برای هر کاربر و پروژه (پیشنهاد Withdrawn هم سابقه محسوب می‌شود).
 - مبلغ پروژه و پیشنهاد باید مثبت باشد.
-- پذیرش پیشنهاد در یک **تراکنش اتمیک** انجام می‌شود: پیشنهاد ← Accepted، پروژه ← In Progress، بقیه‌ی Pendingها ← Rejected. هر پروژه حداکثر یک پیشنهاد Accepted دارد.
+- کارفرما پیشنهاد را مستقیم نمی‌پذیرد؛ Offer می‌فرستد. با پذیرش Offer توسط فریلنسر، در یک **تراکنش اتمیک** قرارداد ثبت می‌شود، پروژه ← In Progress، بقیه‌ی پیشنهادهای Pending ← Rejected و Offerهای معلق ← نامعتبر. هر پروژه حداکثر یک قرارداد دارد.
 - قواعد علاوه بر Django، با constraintها و تریگرهای PostgreSQL هم تضمین می‌شوند.
 
 ## نکات امنیتی
@@ -165,7 +167,7 @@ stateDiagram-v2
     [*] --> draft
     draft --> open: انتشار
     draft --> cancelled
-    open --> in_progress: پذیرش پیشنهاد
+    open --> in_progress: پذیرش قرارداد (Offer)
     open --> cancelled
     in_progress --> submitted: تحویل فریلنسر
     in_progress --> cancelled
@@ -201,7 +203,7 @@ stateDiagram-v2
 ```bash
 psql -d lab_freelance -f database/schema.sql
 psql -d lab_freelance -f database/seed.sql
-./database/apply_migrations.sh lab_freelance   # 002 ... 007 به ترتیب
+./database/apply_migrations.sh lab_freelance   # 002 ... 008 به ترتیب
 ./database/run_sql_tests.sh lab_freelance      # باید پنج بار "tests passed" نمایش دهد
 ```
 
@@ -240,3 +242,34 @@ psql -d lab_freelance -f database/seed.sql
 13. ثبت نظر دوم و تغییر وضعیت غیرمجاز رد می‌شود (پیام خطا در رابط، `check_violation` در دیتابیس).
 
 لینک برد Jira:https://shydaskry6.atlassian.net/jira/software/projects/FM/boards/3?filter=&groupBy=none
+
+## پروژه‌ی نهایی، مرحله‌ی ۱: استخدام، قرارداد و پیام‌رسانی
+
+```mermaid
+stateDiagram-v2
+    state "Offer در انتظار" as pending
+    [*] --> pending: کارفرما Offer می‌فرستد
+    pending --> accepted: فریلنسر می‌پذیرد (قرارداد ثبت می‌شود)
+    pending --> declined: فریلنسر رد می‌کند (پیشنهاد باز می‌ماند)
+    pending --> withdrawn: کارفرما پس می‌گیرد
+    pending --> voided: پیشنهاد مربوط بسته شد
+```
+
+| قاعده | Django | PostgreSQL (مایگریشن 008) |
+|---|---|---|
+| گفتگو فقط بین کارفرما و فریلنسری که پیشنهاد داده است | `workspace/conversations.py` | `conversations_validate`، `messages_validate` |
+| گفتگو وضعیت پروژه و پیشنهادها را تغییر نمی‌دهد | `start_conversation` | — |
+| Offer فقط برای پروژه‌ی باز و پیشنهاد در انتظار؛ شرایط بعد از ارسال ثابت است | `proposals/services.py` | `offers_validate` |
+| حداکثر یک Offer معلق برای هر پیشنهاد | `send_offer` | ایندکس یکتای `offers_one_pending_per_proposal` |
+| با بسته شدن پیشنهاد، Offer معلق آن نامعتبر می‌شود | — | `proposals_void_offers` |
+| حداکثر یک قرارداد برای هر پروژه | قفل ردیف پروژه در `accept_offer` | `UNIQUE (project_id)` |
+| قرارداد، Offer و گفتگوها حذف نمی‌شوند | — | تریگرهای `history_no_delete` |
+
+### اجرای تست‌ها
+
+```bash
+cd FreelanceMarketplace
+python manage.py test
+```
+
+دیتابیس تست از روی همان فایل‌های `database/*.sql` ساخته می‌شود، پس تست‌ها با تریگرها و قیدهای واقعی اجرا می‌شوند. کاربر دیتابیس باید مجوز `CREATEDB` داشته باشد.

@@ -225,3 +225,28 @@ body:has(.ws) { background: #f4f6f8; }
 .ws-empty { padding: 40px 16px; text-align: center; color: var(--muted); }
 .ws-avatar { overflow: hidden; }
 .ws-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ---------- hiring: proposals, offers, conversations ---------- */
+.ws-pill--pending { background: #fff4d6; color: #8a5a00; }
+.ws-pill--accepted { background: var(--accent-s); color: var(--accent-d); }
+.ws-pill--rejected, .ws-pill--declined { background: var(--danger-s); color: var(--danger); }
+.ws-pill--withdrawn, .ws-pill--voided { background: var(--gray-s); color: #475467; }
+.ws a.ws-tab { color: var(--muted); text-decoration: none; }
+.ws a.ws-tab[aria-current="page"] { color: var(--text); font-weight: 700; border-bottom-color: var(--accent); }
+.ws-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ws-actions form { margin: 0; }
+.ws-proposal { display: grid; gap: 14px; }
+.ws-proposal.is-shortlisted { border-inline-start: 4px solid #f5a623; }
+.ws-proposal__head { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.ws-proposal__who { flex: 1; min-width: 180px; }
+.ws-proposal__who small, .ws-proposal__price small { display: block; }
+.ws-proposal__price { text-align: end; }
+.ws-proposal__price strong { font-size: 1.2rem; }
+.ws-proposal__letter { overflow-wrap: anywhere; }
+.ws-terms { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.ws-terms summary { font-weight: 600; cursor: pointer; }
+.ws-row__last { margin-bottom: 6px; color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .ws-proposal__price { flex-basis: 100%; text-align: start; }
+  .ws a.ws-row { flex-wrap: wrap; }
+}

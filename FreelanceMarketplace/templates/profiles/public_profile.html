@@ -197,7 +197,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
               نرخ ساعتی
             </dt>
-            <dd>{% if profile.hourly_rate %}{{ profile.hourly_rate|floatformat:0|intcomma }} تومان{% else %}—{% endif %}</dd>
+            <dd>{% if profile.hourly_rate %}{{ profile.hourly_rate|floatformat:0|intcomma:False }} تومان{% else %}—{% endif %}</dd>
           </div>
           {% if profile %}<div><dt>وضعیت</dt><dd><span class="pf-pill pf-pill--{{ profile.availability }}">{{ profile.get_availability_display }}</span></dd></div>{% endif %}
           {% if profile.location %}<div><dt>مکان</dt><dd>{{ profile.location }}</dd></div>{% endif %}

@@ -1,0 +1,56 @@
+{# needs: page, chat_messages, new_ids (chat_context), chat_with, can_message, send_url, project #}
+<div class="ws-chat">
+  <div class="ws-chat__head">
+    {% include "workspace/_avatar.html" with u=chat_with size="sm" %}
+    <div>
+      <strong>{{ chat_with.first_name }} {{ chat_with.last_name }}</strong>
+      <small>{% if chat_with.pk == project.employer_id %}کارفرما{% else %}فریلنسر{% endif %}</small>
+    </div>
+  </div>
+
+  <div class="ws-chat__list" tabindex="0" aria-live="polite">
+    {% if page.has_previous %}
+      <a class="ws-chat__older" href="?page={{ page.previous_page_number }}#messages">مشاهده‌ی پیام‌های قدیمی‌تر</a>
+    {% endif %}
+
+    {% for m in chat_messages %}
+      {% ifchanged m.created_at|date:"Y-m-d" %}<div class="ws-day">{{ m.created_at|date:"Y/m/d" }}</div>{% endifchanged %}
+      <div class="ws-msg {% if m.sender_id == user.pk %}ws-msg--mine{% else %}ws-msg--theirs{% endif %}{% if m.pk in new_ids %} is-new{% endif %}">
+        <div>{{ m.body|linebreaksbr }}</div>
+        <div class="ws-msg__meta">
+          <time datetime="{{ m.created_at|date:'c' }}">{{ m.created_at|date:"H:i" }}</time>
+          {% if m.sender_id == user.pk %}
+            <span class="ws-tick{% if m.read_at %} is-read{% endif %}" title="{% if m.read_at %}خوانده‌شده{% else %}ارسال‌شده{% endif %}">{% if m.read_at %}✓✓{% else %}✓{% endif %}</span>
+          {% endif %}
+        </div>
+      </div>
+    {% empty %}
+      <div class="ws-chat__empty">
+        <p>هنوز پیامی ارسال نشده است.</p>
+        <small>اولین پیام را بفرستید و گفتگو را شروع کنید.</small>
+      </div>
+    {% endfor %}
+
+    {% if page.has_next %}
+      <a class="ws-chat__older" href="?page={{ page.next_page_number }}#messages">مشاهده‌ی پیام‌های جدیدتر</a>
+    {% endif %}
+  </div>
+
+  {% if can_message %}
+    <form method="post" action="{{ send_url }}" class="ws-composer" data-project="{{ project.pk }}-{{ chat_with.pk }}">
+      {% csrf_token %}
+      <div class="ws-composer__box">
+        <textarea name="body" rows="1" maxlength="2000" required placeholder="پیام خود را بنویسید…" aria-label="متن پیام"></textarea>
+        <div class="ws-composer__hint">
+          <span class="ws-hint-keys">Enter برای ارسال · Shift+Enter برای خط جدید</span>
+          <span><span data-count>0</span> / 2000</span>
+        </div>
+      </div>
+      <button type="submit" class="ws-send" aria-label="ارسال پیام" disabled>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </form>
+  {% else %}
+    <div class="ws-locked">در وضعیت فعلی ارسال پیام ممکن نیست؛ تاریخچه‌ی گفتگو همچنان قابل مشاهده است.</div>
+  {% endif %}
+</div>

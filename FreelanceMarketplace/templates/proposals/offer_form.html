@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load static humanize %}
+{% block title %}ارسال قرارداد{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/workspace.css' %}">{% endblock %}
+
+{% block content %}
+<div class="ws">
+  <nav class="ws-crumbs" aria-label="مسیر">
+    <a href="{% url 'proposals:review' project.pk %}">پیشنهادهای دریافتی</a>
+    <span aria-hidden="true">‹</span>
+    <span>ارسال قرارداد</span>
+  </nav>
+
+  <div class="ws-grid">
+    <section class="ws-card">
+      <h1 class="ws-card__title">ارسال قرارداد برای {{ proposal.freelancer.first_name }} {{ proposal.freelancer.last_name }}</h1>
+      <form method="post" class="ws-form" novalidate>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% for field in form %}
+          <div class="ws-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {{ field.errors }}
+          </div>
+        {% endfor %}
+        <p class="ws-hint">بعد از ارسال، شرایط قابل ویرایش نیست. تا وقتی فریلنسر پاسخ نداده می‌توانید قرارداد را پس بگیرید و یکی دیگر بفرستید.</p>
+        <div class="ws-form__actions">
+          <button type="submit" class="ws-btn ws-btn--primary">ارسال قرارداد</button>
+          <a class="ws-btn" href="{% url 'proposals:review' project.pk %}">انصراف</a>
+        </div>
+      </form>
+    </section>
+
+    <aside class="ws-aside">
+      <section class="ws-card">
+        <h2 class="ws-card__title">پیشنهاد فریلنسر</h2>
+        <dl class="ws-dl">
+          <div><dt>پروژه</dt><dd>{{ project.title }}</dd></div>
+          <div><dt>{% if project.pricing_type == "hourly" %}نرخ ساعتی{% else %}مبلغ{% endif %}</dt><dd>{{ proposal.amount|floatformat:0|intcomma:False }} تومان</dd></div>
+          {% if proposal.estimated_days %}<div><dt>زمان تخمینی</dt><dd>{{ proposal.estimated_days }} روز</dd></div>{% endif %}
+        </dl>
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}

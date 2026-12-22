@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}پیام‌ها{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/workspace.css' %}">{% endblock %}
+
+{% block content %}
+<div class="ws">
+  <h1 style="font-size:1.45rem;margin-bottom:16px">پیام‌ها</h1>
+
+  <div class="ws-list">
+    {% for c in conversations %}
+      <a class="ws-row" href="{% url 'workspace:conversation' c.pk %}">
+        {% include "workspace/_avatar.html" with u=c.other_party size="lg" %}
+        <div class="ws-row__main">
+          <div class="ws-row__title">{{ c.other_party.first_name }} {{ c.other_party.last_name }}</div>
+          <p class="ws-row__last">{% if c.last_body %}{{ c.last_body|truncatechars:90 }}{% else %}هنوز پیامی ارسال نشده است.{% endif %}</p>
+          <div class="ws-row__meta">
+            <span class="ws-chip">{% if c.is_employer %}فریلنسر{% else %}کارفرما{% endif %}</span>
+            <small>{{ c.project.title }}</small>
+            <span class="ws-pill ws-pill--{{ c.proposal_status }}">پیشنهاد {{ c.proposal_label }}</span>
+            {% if c.last_at %}<small>{{ c.last_at|date:"Y/m/d H:i" }}</small>{% endif %}
+          </div>
+        </div>
+        {% if c.unread %}<span class="ws-row__unread">{{ c.unread }} پیام جدید</span>{% endif %}
+      </a>
+    {% empty %}
+      <div class="ws-card ws-empty">
+        <p>هنوز گفتگویی ندارید.</p>
+        <small>کارفرما می‌تواند از صفحه‌ی پیشنهادهای دریافتی با هر فریلنسر گفتگو را شروع کند.</small>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

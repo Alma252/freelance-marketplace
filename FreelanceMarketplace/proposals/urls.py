@@ -9,6 +9,12 @@ urlpatterns = [
     path("my-proposals/", views.my_proposals, name="mine"),
     path("proposals/<int:pk>/withdraw/", views.proposal_withdraw, name="withdraw"),
     path("projects/<int:project_id>/proposals/", views.proposals_review, name="review"),
-    path("proposals/<int:pk>/accept/", views.proposal_accept, name="accept"),
+    path("proposals/<int:pk>/shortlist/", views.proposal_shortlist, name="shortlist"),
     path("proposals/<int:pk>/reject/", views.proposal_reject, name="reject"),
+    path("proposals/<int:pk>/conversation/", views.conversation_start, name="conversation_start"),
+    path("proposals/<int:pk>/offer/", views.offer_create, name="offer_create"),
+    path("offers/<int:pk>/", views.offer_detail, name="offer"),
+    path("offers/<int:pk>/accept/", views.offer_accept, name="offer_accept"),
+    path("offers/<int:pk>/decline/", views.offer_decline, name="offer_decline"),
+    path("offers/<int:pk>/withdraw/", views.offer_withdraw, name="offer_withdraw"),
 ]

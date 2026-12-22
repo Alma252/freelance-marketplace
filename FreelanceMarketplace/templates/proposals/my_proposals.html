@@ -32,6 +32,7 @@
         <div class="drow-main">
           <div class="drow-badges">
             <span class="sbadge s-{{ p.status }}">{{ p.get_status_display }}</span>
+            {% if p.pending_offers %}<span class="sbadge s-in_progress">قرارداد منتظر پاسخ شما</span>{% endif %}
             <span class="pbadge {% if p.project.pricing_type == 'hourly' %}pbadge-gold{% else %}pbadge-green{% endif %}">{{ p.project.get_pricing_type_display }}</span>
           </div>
           <h2 class="drow-title"><a href="{% url 'projects:detail' p.project.pk %}">{{ p.project.title }}</a></h2>
@@ -64,6 +65,8 @@
           <div class="drow-actions">
             {% if p.status == "accepted" %}
               <a class="btn btn-sm" href="{% url 'workspace:detail' p.project_id %}">ورود به فضای کاری</a>
+            {% elif p.pending_offers %}
+              <a class="btn btn-sm" href="{% url 'proposals:offer' p.pending_offers.0.pk %}">بررسی قرارداد</a>
             {% else %}
               <a class="btn btn-sm btn-secondary" href="{% url 'projects:detail' p.project.pk %}">مشاهده پروژه</a>
             {% endif %}
