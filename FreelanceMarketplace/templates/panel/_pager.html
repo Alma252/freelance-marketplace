@@ -1,0 +1,7 @@
+{% if page.paginator.num_pages > 1 %}
+  <nav class="ws-actions ap-pager" aria-label="صفحه‌بندی">
+    {% if page.has_previous %}<a class="ws-btn ws-btn--sm" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.previous_page_number }}">قبلی</a>{% endif %}
+    <small>صفحه‌ی {{ page.number }} از {{ page.paginator.num_pages }}</small>
+    {% if page.has_next %}<a class="ws-btn ws-btn--sm" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.next_page_number }}">بعدی</a>{% endif %}
+  </nav>
+{% endif %}

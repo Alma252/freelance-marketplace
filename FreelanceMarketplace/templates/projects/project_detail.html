@@ -224,6 +224,10 @@
                 </section>
             {% endif %}
 
+            {% if not is_owner and not user_is_admin %}
+                <a href="{% url 'reports:project' project.pk %}" class="report-link">گزارش تخلف این پروژه</a>
+            {% endif %}
+
             <a href="{% url 'projects:list' %}" class="back-to-projects">
                 <span>←</span>
                 بازگشت به فهرست پروژه‌ها

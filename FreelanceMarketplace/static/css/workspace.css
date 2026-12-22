@@ -38,7 +38,7 @@ body:has(.ws) { background: #f4f6f8; }
 
 /* ---------- cards & layout ---------- */
 .ws-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
-.ws-card__title { font-size: 1rem; font-weight: 700; margin-bottom: 14px; }
+.ws .ws-card__title { font-size: 1rem; font-weight: 700; margin-bottom: 14px; }
 .ws-stack { display: grid; gap: 16px; }
 .ws-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
 .ws-aside { position: sticky; top: 16px; display: grid; gap: 16px; }
@@ -205,8 +205,9 @@ body:has(.ws) { background: #f4f6f8; }
 .ws-field label { font-weight: 600; }
 .ws-field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 .ws-field textarea,
+.ws-field select,
 .ws-textarea { width: 100%; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fafbfc; font: inherit; line-height: 1.7; outline: none; }
-.ws-field input:focus, .ws-field textarea:focus, .ws-textarea:focus { border-color: var(--accent); background: #fff; box-shadow: 0 0 0 3px rgba(13, 159, 110, .15); }
+.ws-field input:focus, .ws-field textarea:focus, .ws-field select:focus, .ws-textarea:focus { border-color: var(--accent); background: #fff; box-shadow: 0 0 0 3px rgba(13, 159, 110, .15); }
 .ws-field input[type="file"] { padding: 10px; border: 1px dashed #b8c2cc; border-radius: 10px; background: #fafbfc; width: 100%; }
 .ws-field input[type="file"]::file-selector-button { margin-inline-end: 12px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; cursor: pointer; }
 .ws .errorlist { margin: 0; padding: 0; list-style: none; color: var(--danger); font-size: .88rem; }

@@ -1,0 +1,55 @@
+{% extends "panel/base.html" %}
+{% block title %}گزارش تخلف{% endblock %}
+
+{% block panel %}
+<nav class="ws-crumbs" aria-label="مسیر"><a href="{% url 'panel:reports' %}">گزارش‌های تخلف</a><span aria-hidden="true">‹</span><span>گزارش {{ report.pk }}</span></nav>
+
+<div class="ws-grid">
+  <section class="ws-card">
+    <div class="ws-head__top">
+      <h2 class="ap-name">{{ report.target_label }}</h2>
+      <span class="ws-pill ap-pill--{{ report.status }}">{{ report.get_status_display }}</span>
+    </div>
+    <dl class="ws-dl ap-dl">
+      <div><dt>دلیل</dt><dd>{{ report.get_reason_display }}</dd></div>
+      <div><dt>گزارش‌دهنده</dt><dd><a href="{% url 'panel:user' report.reporter_id %}">{{ report.reporter.get_full_name }}</a></dd></div>
+      <div><dt>{% if report.project_id %}کارفرمای پروژه{% else %}کاربر گزارش‌شده{% endif %}</dt><dd><a href="{% url 'panel:user' report.accused.pk %}">{{ report.accused.get_full_name }}</a></dd></div>
+      <div><dt>تاریخ</dt><dd>{{ report.created_at|date:"Y/m/d H:i" }}</dd></div>
+      <div><dt>گزارش‌های دیگر درباره‌ی همین مورد</dt><dd>{{ same_target_count }}</dd></div>
+    </dl>
+    <div class="ws-terms"><h3 class="ws-card__title">توضیحات</h3><p class="ws-prose">{{ report.description|linebreaksbr }}</p></div>
+    {% if not is_open %}
+      <div class="ws-terms"><h3 class="ws-card__title">نتیجه</h3>
+        <p class="ws-prose">{{ report.admin_note|default:"یادداشتی ثبت نشده است."|linebreaksbr }}</p>
+        <small>{{ report.handled_by.get_full_name }}، {{ report.handled_at|date:"Y/m/d H:i" }}</small></div>
+    {% endif %}
+  </section>
+
+  <aside class="ws-aside">
+    <section class="ws-card">
+      <h2 class="ws-card__title">اقدام</h2>
+      <div class="ws-actions">
+        {% if report.project_id %}<a class="ws-btn ws-btn--sm" href="{% url 'projects:detail' report.project_id %}">مشاهده‌ی پروژه</a>{% endif %}
+        <a class="ws-btn ws-btn--sm" href="{% url 'panel:user' report.accused.pk %}">مدیریت حساب کاربر</a>
+        {% if can_cancel_project %}
+          <form method="post" action="{% url 'panel:report_cancel_project' report.pk %}">{% csrf_token %}<button type="submit" class="ws-btn ws-btn--sm ws-btn--danger">لغو پروژه</button></form>
+        {% endif %}
+      </div>
+    </section>
+    {% if is_open %}
+      <section class="ws-card">
+        <h2 class="ws-card__title">ثبت نتیجه</h2>
+        <form method="post" action="{% url 'panel:report_close' report.pk %}" class="ws-stack">
+          {% csrf_token %}
+          <div class="ws-field"><label for="note">یادداشت داخلی</label><textarea id="note" name="note" rows="3" maxlength="1000"></textarea></div>
+          <div class="ws-actions">
+            <button type="submit" name="status" value="resolved" class="ws-btn ws-btn--sm ws-btn--primary">تخلف تأیید شد</button>
+            <button type="submit" name="status" value="dismissed" class="ws-btn ws-btn--sm">رد گزارش</button>
+          </div>
+          <small>نتیجه قابل تغییر نیست. گزارش‌دهنده نتیجه را می‌بیند، ولی یادداشت را نه.</small>
+        </form>
+      </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -161,7 +161,7 @@ def send_weekly_report(today=None):
                 kind=Notification.Kind.REPORT,
                 title=f"گزارش هفتگی {first:%Y/%m/%d} تا {last:%Y/%m/%d}",
                 body=body,
-                url=reverse("notifications:list"),
+                url=reverse("panel:dashboard"),
                 dedupe_key=f"weekly:{first:%Y-%m-%d}",
                 email_status=Notification.EmailStatus.PENDING,
             )

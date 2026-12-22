@@ -15,7 +15,7 @@ class Migration(migrations.Migration):
             name='Notification',
             fields=[
                 ('id', models.BigAutoField(primary_key=True, serialize=False)),
-                ('kind', models.CharField(choices=[('proposal', 'پیشنهاد'), ('message', 'پیام'), ('offer', 'قرارداد'), ('project', 'پروژه'), ('delivery', 'تحویل کار'), ('review', 'نظر'), ('deadline', 'یادآوری مهلت'), ('report', 'گزارش مدیریتی')], max_length=40)),
+                ('kind', models.CharField(choices=[('proposal', 'پیشنهاد'), ('message', 'پیام'), ('offer', 'قرارداد'), ('project', 'پروژه'), ('delivery', 'تحویل کار'), ('review', 'نظر'), ('deadline', 'یادآوری مهلت'), ('report', 'گزارش مدیریتی'), ('moderation', 'گزارش تخلف')], max_length=40)),
                 ('title', models.CharField(max_length=200)),
                 ('body', models.TextField(blank=True, default='')),
                 ('url', models.CharField(blank=True, default='', max_length=500)),

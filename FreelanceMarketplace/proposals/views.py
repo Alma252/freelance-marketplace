@@ -23,9 +23,7 @@ def proposal_submit(request, project_id):
     if is_admin(request.user):
         raise PermissionDenied("مدیر اجازه‌ی ارسال پیشنهاد ندارد.")
 
-    project = get_object_or_404(Project, pk=project_id)
-    if project.status != Project.Status.OPEN:
-        raise Http404
+    project = get_object_or_404(Project.objects.public(), pk=project_id)
     if project.employer_id == request.user.pk:
         messages.error(request, "نمی‌توانید برای پروژه‌ی خودتان پیشنهاد ارسال کنید.")
         return redirect("projects:detail", pk=project.pk)

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}گزارش تخلف{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/workspace.css' %}">{% endblock %}
+
+{% block content %}
+<div class="ws">
+  <form method="post" class="ws-card ws-form">
+    {% csrf_token %}
+    <div><h1 style="font-size:1.3rem">گزارش تخلف</h1><p class="ws-hint">{{ label }}</p></div>
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="ws-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+    {% endfor %}
+    <p class="ws-hint">گزارش شما فقط برای مدیر نمایش داده می‌شود و طرف مقابل از آن باخبر نمی‌شود.</p>
+    <div class="ws-form__actions">
+      <button type="submit" class="ws-btn ws-btn--primary">ثبت گزارش</button>
+      <a class="ws-btn" href="{{ back_url }}">بازگشت</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

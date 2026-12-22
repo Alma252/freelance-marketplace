@@ -8,6 +8,8 @@ disappears too. `email=True` also queues an e-mail (see automations.py).
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.models import Admin, User
+
 from .models import Notification
 
 K = Notification.Kind
@@ -161,4 +163,30 @@ def on_review(project, review):
     notify(
         review.reviewee_id, K.REVIEW, f"نظر جدید برای «{project.title}»",
         body=f"امتیاز {review.rating} از ۵", url=_workspace_url(project) + "#reviews",
+    )
+
+
+# ---------------------------------------------------- moderation (admin panel)
+def on_project_removed_by_admin(project):
+    notify(
+        project.employer_id, K.PROJECT, f"مدیر پروژه‌ی «{project.title}» را لغو کرد",
+        body="پروژه به دلیل نقض قوانین پلتفرم لغو شد.",
+        url=reverse("projects:detail", args=[project.pk]), email=True,
+    )
+
+
+def on_report_filed(report):
+    admins = Admin.objects.filter(user__status=User.STATUS_ACTIVE)
+    for admin_id in admins.values_list("user_id", flat=True):
+        notify(
+            admin_id, K.MODERATION, f"گزارش تخلف: {report.target_label}",
+            body=report.get_reason_display(),
+            url=reverse("panel:report", args=[report.pk]),
+        )
+
+
+def on_report_closed(report):
+    notify(
+        report.reporter_id, K.MODERATION, f"گزارش شما بررسی شد: {report.target_label}",
+        body=f"نتیجه: {report.get_status_display()}", url=reverse("reports:mine"),
     )

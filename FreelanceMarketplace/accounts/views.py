@@ -11,7 +11,7 @@ from .forms import SignUpForm
 
 from django.db.models import Count, Q
 
-from accounts.models import User
+from accounts.models import User, is_admin
 from projects.models import Category, Project
 from proposals.models import Proposal
 
@@ -19,15 +19,17 @@ from proposals.models import Proposal
 def home(request):
     """Public landing page. Logged-in users go straight to the project list."""
     if request.user.is_authenticated:
-        return redirect("projects:list")
+        return redirect("panel:dashboard" if is_admin(request.user) else "projects:list")
 
     categories = Category.objects.annotate(
         project_count=Count(
-            "projects", filter=Q(projects__status=Project.Status.OPEN), distinct=True
+            "projects", filter=Q(
+                projects__status=Project.Status.OPEN, projects__employer__status="active"
+            ), distinct=True
         )
     )
     latest_projects = (
-        Project.objects.filter(status=Project.Status.OPEN)
+        Project.objects.public()
         .prefetch_related("categories", "skills")[:6]
     )
     stats = {

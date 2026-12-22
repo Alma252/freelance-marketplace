@@ -28,6 +28,12 @@ class Skill(models.Model):
         return self.name
 
 
+class ProjectQuerySet(models.QuerySet):
+    def public(self):
+        """Open projects of active employers: what visitors and freelancers can find."""
+        return self.filter(status=Project.Status.OPEN, employer__status="active")
+
+
 class Project(models.Model):
     class PricingType(models.TextChoices):
         FIXED = "fixed", "قیمت ثابت"
@@ -67,10 +73,17 @@ class Project(models.Model):
         Skill, db_table="project_skills", related_name="projects"
     )
 
+    objects = ProjectQuerySet.as_manager()
+
     class Meta:
         managed = False
         db_table = "projects"
         ordering = ["-created_at"]
+
+    @property
+    def is_public(self):
+        """Same rule as ProjectQuerySet.public()."""
+        return self.status == self.Status.OPEN and self.employer.is_active
 
     def __str__(self):
         return self.title

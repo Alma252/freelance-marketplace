@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}گزارش‌های من{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/workspace.css' %}">
+<link rel="stylesheet" href="{% static 'css/panel.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="ws">
+  <h1 class="ap-title">گزارش‌های من</h1>
+  <div class="ws-list">
+    {% for r in page %}
+      <article class="ws-card ws-stack">
+        <div class="ws-head__top"><strong>{{ r.target_label }}</strong><span class="ws-pill ap-pill--{{ r.status }}">{{ r.get_status_display }}</span></div>
+        <p>{{ r.description|linebreaksbr }}</p>
+        <small>{{ r.get_reason_display }}، {{ r.created_at|date:"Y/m/d H:i" }}</small>
+      </article>
+    {% empty %}
+      <div class="ws-card ws-empty"><p>گزارشی ثبت نکرده‌اید. برای گزارش تخلف، از صفحه‌ی پروژه یا پروفایل کاربر استفاده کنید.</p></div>
+    {% endfor %}
+  </div>
+  {% include "panel/_pager.html" %}
+</div>
+{% endblock %}

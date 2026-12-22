@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load static %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/workspace.css' %}">
+<link rel="stylesheet" href="{% static 'css/panel.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="ws">
+  <h1 class="ap-title">پنل مدیریت</h1>
+  <nav class="ws-tabs" aria-label="بخش‌های پنل مدیریت">
+    {% with here=request.resolver_match.url_name %}
+      <a class="ws-tab" href="{% url 'panel:dashboard' %}"{% if here == "dashboard" %} aria-current="page"{% endif %}>داشبورد</a>
+      <a class="ws-tab" href="{% url 'panel:users' %}"{% if here == "users" or here == "user" %} aria-current="page"{% endif %}>کاربران</a>
+      <a class="ws-tab" href="{% url 'panel:catalog' 'categories' %}"{% if here == "catalog" %} aria-current="page"{% endif %}>دسته‌بندی‌ها و مهارت‌ها</a>
+      <a class="ws-tab" href="{% url 'panel:reports' %}"{% if here == "reports" or here == "report" %} aria-current="page"{% endif %}>گزارش‌های تخلف{% if open_report_count %}<span class="ws-tab__dot">{{ open_report_count }}</span>{% endif %}</a>
+    {% endwith %}
+  </nav>
+  {% block panel %}{% endblock %}
+</div>
+{% endblock %}
