@@ -1,20 +1,30 @@
-
+{% load humanize %}
 <div class="results-bar">
   <p class="results-count">
     <strong>{{ total }}</strong>
-    پروژه پیدا شد
-    {% if q %}برای «{{ q }}»{% endif %}
+    <span>پروژه پیدا شد{% if q %} برای «{{ q }}»{% endif %}</span>
   </p>
 
-  <label class="sort-box">
-    <span>مرتب‌سازی</span>
-    <select name="sort" aria-label="مرتب‌سازی پروژه‌ها">
-      <option value="newest" {% if sort == "newest" %}selected{% endif %}>جدیدترین</option>
-      <option value="oldest" {% if sort == "oldest" %}selected{% endif %}>قدیمی‌ترین</option>
-      <option value="budget_desc" {% if sort == "budget_desc" %}selected{% endif %}>بیشترین بودجه</option>
-      <option value="budget_asc" {% if sort == "budget_asc" %}selected{% endif %}>کمترین بودجه</option>
-    </select>
-  </label>
+  <div class="results-inline">
+    <label class="sort-box">
+      <span>مرتب‌سازی</span>
+      <select name="sort" aria-label="مرتب‌سازی پروژه‌ها">
+        <option value="newest" {% if sort == "newest" %}selected{% endif %}>جدیدترین</option>
+        <option value="oldest" {% if sort == "oldest" %}selected{% endif %}>قدیمی‌ترین</option>
+        <option value="budget_desc" {% if sort == "budget_desc" %}selected{% endif %}>بیشترین بودجه</option>
+        <option value="budget_asc" {% if sort == "budget_asc" %}selected{% endif %}>کمترین بودجه</option>
+      </select>
+    </label>
+  </div>
+
+  {% if active_filters %}
+    <div class="results-chips">
+      {% for f in active_filters %}
+        <a class="active-filter" href="{{ f.url }}">{{ f.label }}<span aria-hidden="true">×</span></a>
+      {% endfor %}
+      <a class="active-filter__clear" href="{% url 'projects:list' %}">حذف همه‌ی فیلترها</a>
+    </div>
+  {% endif %}
 </div>
 
 <div class="pcards">
@@ -23,16 +33,25 @@
 
       <div class="pcard-top">
         <div class="pcard-badges">
-          <span class="pbadge {% if p.pricing_type == 'hourly' %}pbadge-gold{% else %}pbadge-green{% endif %}">
-            {{ p.get_pricing_type_display }}
-          </span>
+          {% if p.pricing_type == "hourly" %}
+            <span class="pbadge pbadge--hourly">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              {{ p.get_pricing_type_display }}
+            </span>
+          {% else %}
+            <span class="pbadge pbadge--fixed">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/></svg>
+              {{ p.get_pricing_type_display }}
+            </span>
+          {% endif %}
 
           {% for c in p.categories.all|slice:":2" %}
-            <span class="pbadge pbadge-gray">{{ c.title }}</span>
+            <span class="pbadge pbadge--gray">{{ c.title }}</span>
           {% endfor %}
         </div>
 
         <time class="pcard-date" datetime="{{ p.created_at|date:'Y-m-d' }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
           {{ p.created_at|date:"Y/m/d" }}
         </time>
       </div>
@@ -41,9 +60,7 @@
         <a href="{% url 'projects:detail' p.pk %}">{{ p.title }}</a>
       </h2>
 
-      <p class="pcard-desc">
-        {{ p.description|truncatechars:190 }}
-      </p>
+      <p class="pcard-desc">{{ p.description|truncatechars:190 }}</p>
 
       {% if p.skills.all %}
         <div class="pcard-skills" aria-label="مهارت‌های موردنیاز">
@@ -52,19 +69,18 @@
           {% endfor %}
 
           {% if p.skills.all|length > 5 %}
-            <span class="pskill pskill-more">
-              +{{ p.skills.all|length|add:"-5" }}
-            </span>
+            <span class="pskill pskill-more">+{{ p.skills.all|length|add:"-5" }}</span>
           {% endif %}
         </div>
       {% endif %}
 
       <div class="pcard-foot">
 
-        <!-- Employer -->
         <div class="pcard-client">
           <span class="pavatar" aria-hidden="true">
-            {% if p.employer.first_name %}
+            {% if p.employer.profile.avatar_path %}
+              <img src="{% url 'profiles:avatar' p.employer.pk %}" alt="" loading="lazy">
+            {% elif p.employer.first_name %}
               {{ p.employer.first_name|slice:":1"|upper }}
             {% elif p.employer.email %}
               {{ p.employer.email|slice:":1"|upper }}
@@ -73,36 +89,24 @@
             {% endif %}
           </span>
 
-          <span>
-            {% if p.employer.get_full_name %}
-              {{ p.employer.get_full_name }}
-            {% elif p.employer.email %}
-              {{ p.employer.email }}
-            {% else %}
-              کارفرما
-            {% endif %}
+          <span class="pcard-client__meta">
+            <strong>
+              {% if p.employer.get_full_name %}{{ p.employer.get_full_name }}
+              {% elif p.employer.email %}{{ p.employer.email }}
+              {% else %}کارفرما{% endif %}
+            </strong>
+            <small>کارفرمای پروژه</small>
           </span>
         </div>
 
-        <!-- Budget -->
         <div class="pcard-price">
-          <small>
-            {% if p.pricing_type == "hourly" %}
-              نرخ ساعتی
-            {% else %}
-              بودجه پروژه
-            {% endif %}
-          </small>
-
-          <strong>
-            {{ p.budget|floatformat:"0g" }}
-            <em>تومان</em>
-          </strong>
+          <small>{% if p.pricing_type == "hourly" %}نرخ ساعتی{% else %}بودجه‌ی پروژه{% endif %}</small>
+          <strong>{{ p.budget|floatformat:"0"|intcomma:False }} <em>تومان</em></strong>
         </div>
 
-        <!-- Project Detail -->
         <a class="pcard-cta" href="{% url 'projects:detail' p.pk %}">
-          مشاهده جزئیات و ارسال پیشنهاد
+          مشاهده و ارسال پیشنهاد
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
         </a>
 
       </div>
@@ -111,17 +115,14 @@
   {% empty %}
 
     <div class="empty-pro">
-      <div class="empty-ico" aria-hidden="true">⌕</div>
+      <div class="empty-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </div>
 
       <h3>پروژه‌ای با این مشخصات پیدا نشد</h3>
+      <p>عبارت جست‌وجو را تغییر دهید یا بعضی از فیلترها را بردارید.</p>
 
-      <p>
-        عبارت جست‌وجو را تغییر دهید یا بعضی از فیلترها را بردارید.
-      </p>
-
-      <a class="empty-reset" href="{% url 'projects:list' %}">
-        نمایش همه پروژه‌ها
-      </a>
+      <a class="empty-reset" href="{% url 'projects:list' %}">نمایش همه‌ی پروژه‌ها</a>
     </div>
 
   {% endfor %}
@@ -139,9 +140,7 @@
       <span class="pager-link is-disabled">قبلی</span>
     {% endif %}
 
-    <span class="pager-current">
-      صفحه {{ page.number }} از {{ page.paginator.num_pages }}
-    </span>
+    <span class="pager-current">صفحه {{ page.number }} از {{ page.paginator.num_pages }}</span>
 
     {% if page.has_next %}
       <a class="pager-link"
