@@ -250,3 +250,10 @@ body:has(.ws) { background: #f4f6f8; }
   .ws-proposal__price { flex-basis: 100%; text-align: start; }
   .ws a.ws-row { flex-wrap: wrap; }
 }
+
+/* ---------- notifications ---------- */
+.ws-notice { display: grid; gap: 8px; width: 100%; padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; color: var(--text); font: inherit; text-align: start; cursor: pointer; overflow-wrap: anywhere; }
+.ws-notice:hover { border-color: #c9d6e2; box-shadow: 0 4px 14px rgba(16, 24, 40, .06); }
+.ws-notice.is-unread { border-inline-start: 4px solid var(--accent); background: #fbfffd; }
+.ws-notice__top { display: flex; gap: 12px; justify-content: space-between; align-items: center; }
+.ws-notice__body { color: var(--muted); font-size: .92rem; }

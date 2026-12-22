@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}اعلان‌ها{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/workspace.css' %}">{% endblock %}
+
+{% block content %}
+<div class="ws">
+  <div class="ws-head__top" style="margin-bottom:16px">
+    <h1 style="font-size:1.45rem">اعلان‌ها</h1>
+    {% if unread_notification_count %}
+      <form method="post" action="{% url 'notifications:read_all' %}">
+        {% csrf_token %}
+        <button type="submit" class="ws-btn ws-btn--sm">همه را خوانده‌شده کن</button>
+      </form>
+    {% endif %}
+  </div>
+
+  <div class="ws-list">
+    {% for n in page %}
+      <form method="post" action="{% url 'notifications:open' n.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="ws-notice{% if not n.read_at %} is-unread{% endif %}">
+          <span class="ws-notice__top">
+            <strong>{{ n.title }}</strong>
+            {% if not n.read_at %}<span class="ws-row__unread">جدید</span>{% endif %}
+          </span>
+          {% if n.body %}<span class="ws-notice__body">{{ n.body|linebreaksbr }}</span>{% endif %}
+          <span class="ws-row__meta">
+            <span class="ws-chip">{{ n.get_kind_display }}</span>
+            <small>{{ n.created_at|date:"Y/m/d H:i" }}</small>
+          </span>
+        </button>
+      </form>
+    {% empty %}
+      <div class="ws-card ws-empty"><p>هنوز اعلانی ندارید.</p></div>
+    {% endfor %}
+  </div>
+
+  {% if page.paginator.num_pages > 1 %}
+    <nav class="ws-actions" style="justify-content:center;margin-top:16px" aria-label="صفحه‌بندی">
+      {% if page.has_previous %}<a class="ws-btn ws-btn--sm" href="?page={{ page.previous_page_number }}">قبلی</a>{% endif %}
+      <small>صفحه‌ی {{ page.number }} از {{ page.paginator.num_pages }}</small>
+      {% if page.has_next %}<a class="ws-btn ws-btn--sm" href="?page={{ page.next_page_number }}">بعدی</a>{% endif %}
+    </nav>
+  {% endif %}
+</div>
+{% endblock %}

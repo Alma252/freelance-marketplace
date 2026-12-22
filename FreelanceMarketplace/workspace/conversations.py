@@ -14,6 +14,7 @@ from django.core.paginator import Paginator
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 
+from notifications import services as notifications
 from projects.lifecycle import MESSAGING_STATUSES
 from projects.models import Project
 from proposals.models import Proposal
@@ -61,9 +62,16 @@ def send_message(conversation, sender, body):
     project = Project.objects.select_for_update().get(pk=conversation.project_id)
     if not can_write(project, conversation_proposal(conversation)):
         raise MessagingError("در این وضعیت امکان ارسال پیام وجود ندارد.")
-    return Message.objects.create(
+    message = Message.objects.create(
         conversation=conversation, project=project, sender=sender, body=body
     )
+    recipient_id = (
+        conversation.freelancer_id
+        if sender.pk == project.employer_id
+        else project.employer_id
+    )
+    notifications.on_message(conversation, message, recipient_id)
+    return message
 
 
 def chat_context(conversation, user, page_number):
@@ -80,4 +88,5 @@ def chat_context(conversation, user, page_number):
     new_ids = {m.pk for m in chat_messages if m.sender_id != user.pk and m.read_at is None}
     if new_ids:
         mark_read(new_ids)
+    notifications.on_conversation_opened(conversation, user)
     return {"page": page, "chat_messages": chat_messages, "new_ids": new_ids}

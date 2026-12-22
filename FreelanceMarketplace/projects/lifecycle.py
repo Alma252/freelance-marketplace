@@ -8,6 +8,8 @@ every status change goes through `transition_project`.
 """
 from django.db import transaction
 
+from notifications import services as notifications
+
 from .models import Project
 
 S = Project.Status
@@ -87,6 +89,18 @@ def transition_project(project_id, new_status, role):
             )
         if role not in roles:
             raise TransitionNotPermitted("شما مجاز به انجام این عملیات نیستید.")
+        cancelled = new_status == Project.Status.CANCELLED
+        # read before the trigger rejects the pending proposals
+        freelancer_ids = (
+            list(
+                project.proposals.filter(status__in=("pending", "accepted"))
+                .values_list("freelancer_id", flat=True)
+            )
+            if cancelled
+            else []
+        )
         project.status = new_status
         project.save(update_fields=["status"])
+        if cancelled:
+            notifications.on_project_cancelled(project, freelancer_ids)
         return project
