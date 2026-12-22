@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from accounts.models import is_admin
+from assistant.services import proposal_initial
 from projects.models import Project
 from reviews.models import Review
 from workspace.models import Conversation
@@ -53,7 +54,9 @@ def proposal_submit(request, project_id):
                 messages.success(request, "پیشنهاد شما با موفقیت ثبت شد.")
                 return redirect("proposals:mine")
     else:
-        form = ProposalForm(project=project)
+        # ?ai=<id>: start from a text of the AI assistant
+        initial = proposal_initial(request.user, request.GET.get("ai"), project)
+        form = ProposalForm(project=project, initial=initial)
     return render(
         request, "proposals/proposal_form.html", {"form": form, "project": project}
     )

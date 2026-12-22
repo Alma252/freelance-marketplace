@@ -291,6 +291,11 @@
                             <span>←</span>
                         </a>
 
+                        <p class="assistant-links">
+                            <a href="{% url 'assistant:new' %}?task=analyze&amp;project={{ project.pk }}">تحلیل با دستیار هوشمند</a>
+                            <a href="{% url 'assistant:new' %}?task=proposal&amp;project={{ project.pk }}">نوشتن پیشنهاد با دستیار</a>
+                        </p>
+
                         <p class="sidebar-hint">
                             قبل از ارسال پیشنهاد، توضیحات و مهارت‌های موردنیاز
                             را به‌دقت بررسی کنید.

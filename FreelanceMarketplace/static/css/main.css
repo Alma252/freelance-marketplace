@@ -290,7 +290,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   .job-grid { grid-template-columns: repeat(2, 1fr); }
   .footer-grid { grid-template-columns: 1fr 1fr; }
 }
-@media (max-width: 1160px) {
+@media (max-width: 1240px) {
   .nav-toggle { display: block; }
   .nav-menu {
     display: none; position: absolute; inset-inline: 0; top: 68px; flex-direction: column; align-items: stretch;
@@ -353,7 +353,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .page-home .site-header .nav-links a:hover { background: rgba(255,255,255,.1); color: var(--gold); }
 .page-home .site-header .btn-ghost:hover { background: rgba(255,255,255,.1); color: #fff; }
 .page-home .nav-toggle span { background: #fff; }
-@media (max-width: 1160px) {
+@media (max-width: 1240px) {
   .page-home .nav-menu { background: var(--night); }
 }
 
