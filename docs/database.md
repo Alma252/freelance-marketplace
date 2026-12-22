@@ -6,15 +6,8 @@
 
 Marketplace Freelance یک وب‌اپلیکیشن فریلنسری است. کاربران حساب می‌سازند و پروفایل خود را کامل می‌کنند؛ **کارفرما** پروژه (با توضیحات، بودجه، دسته‌بندی و مهارت‌های موردنیاز) ثبت می‌کند؛ **فریلنسر** پروژه‌های باز را می‌بیند و **پیشنهاد** می‌فرستد؛ کارفرما پیشنهادها را بررسی می‌کند و برای هر پروژه **حداکثر یک** پیشنهاد را می‌پذیرد.
 
-در این مرحله فقط **پایگاه داده** طراحی و پیاده‌سازی شده است (بدون بک‌اند و فرانت‌اند).
+بخش‌های ۱ تا ۱۱ طراحی اولیه (تمرین ۲) را شرح می‌دهند. جدول‌ها و قواعدی که بعداً اضافه شده‌اند در **بخش ۱۲** آمده‌اند.
 
-<<<<<<< Updated upstream
-
-## لینک‌ها
-- Jira: https://shydaskry6.atlassian.net/jira/software/projects/FM/boards/3?sprintStarted=true&filter=&groupBy=none
-- مستندات نیازمندی‌ها: [docs/requirements.md](docs/requirements.md)
-- بک‌لاگ: [docs/jira-backlog.md](docs/jira-backlog.md)
-=======
 | مورد | مقدار |
 |---|---|
 | DBMS | PostgreSQL |
@@ -33,9 +26,10 @@ freelance-marketplace/
 │   ├── queries.sql     # Queryهای کاربردی
 │   └── tests.sql       # سناریوهای آزمون قیدها و قواعد کسب‌وکار
 └── docs/
-    ├── erd.png         # نمودار ERD
-    ├── erd.dot         # سورس نمودار (Graphviz)
-    └── jira-github-plan.md
+    ├── erd.png         # نمودار ERD همه‌ی جدول‌ها
+    ├── erd.dot         # سورس نمودار (Graphviz)؛ خروجی scripts/make_erd.py
+    ├── requirements.md
+    └── jira-backlog.md
 ```
 
 ## ۳. نحوه ایجاد دیتابیس و اجرای فایل‌ها
@@ -67,6 +61,8 @@ psql -U postgres -d lab_freelance -f database/tests.sql
 ## ۴. نمودار ERD
 
 ![ERD](erd.png)
+
+نمودار از خود دیتابیس تولید می‌شود (`scripts/make_erd.py`)، پس جدول‌های بخش ۱۲ را هم دارد. علامت `?` یعنی ستون می‌تواند `NULL` باشد.
 
 ### جدول‌ها
 
@@ -301,7 +297,47 @@ pending ──► accepted
 
 ## ۱۱. Jira و GitHub
 
-- مخزن GitHub: `https://github.com/Alma252/freelance-marketplace` *(لینک واقعی را اینجا بگذارید)*
+- مخزن GitHub: `https://github.com/Alma252/freelance-marketplace`
 - شواهد Jira (برد، تسک‌ها و وضعیت آن‌ها): *(https://shydaskry6.atlassian.net/jira/software/projects/FM/boards/3?sprintStarted=true&filter=&groupBy=none)*
 
->>>>>>> Stashed changes
+## ۱۲. تغییرات بعد از تمرین ۲
+
+هر تغییر یک فایل شماره‌دار در `database/migrations/` است و اجرای دوباره‌اش بی‌خطر است. `python manage.py setup_database` فایل‌های اجرانشده را به ترتیب اجرا و نامشان را در `schema_migrations` ثبت می‌کند.
+
+| مایگریشن | جدول‌ها و تغییرات |
+|---|---|
+| 002 | ستون `users.last_login` |
+| 003a، 003b | وضعیت‌های `submitted` و `requested_revision` و چرخه‌ی جدید پروژه |
+| 004 | `messages` |
+| 005 | `deliveries`، `revision_requests` |
+| 006 | `reviews` |
+| 007 | `work_experiences`، `educations`؛ تصویر، نرخ ساعتی و وضعیت همکاری در `profiles_user` |
+| 008 | `conversations`، `offers`، `contracts`؛ ستون `proposals.shortlisted_at` |
+| 009 | `notifications` (صف ایمیل هم همین جدول است) |
+| 010 | `reports`، `user_status_changes` |
+| 011 | `ai_conversations`، `ai_messages` |
+
+### چرخه‌ی فعلی پروژه
+
+```
+draft ──► open ──► in_progress ──► submitted ──► completed
+                        ▲              │
+                        │              ▼
+                        └───── requested_revision
+```
+
+لغو (`cancelled`) طبق جدول «چرخه حیات پروژه» در README ممکن است. نمودار بخش ۶ نسخه‌ی تمرین ۲ است.
+
+### تصمیم‌های مهم
+
+| تصمیم | دلیل |
+|---|---|
+| `offers` از `proposals` جداست | پیشنهاد حرف فریلنسر است و Offer شرایط نهایی کارفرما؛ برای یک پیشنهاد می‌تواند چند Offer پشت سر هم ثبت شود و سابقه بماند |
+| `contracts` مبلغ و شرایط را تکرار نمی‌کند | این‌ها در Offer پذیرفته‌شده هستند و Offer بعد از پاسخ تغییر نمی‌کند |
+| `UNIQUE (project_id)` در `contracts` | حتی در دو درخواست هم‌زمان، هر پروژه حداکثر یک قرارداد دارد |
+| `conversations` برای هر (پروژه، فریلنسر) یکتاست | گفتگوی پیش از استخدام بعد از قرارداد در فضای کاری ادامه پیدا می‌کند |
+| کلید خارجی مرکب `messages (conversation_id, project_id)` | پیام نمی‌تواند به گفتگوی پروژه‌ی دیگری وصل شود |
+| `UNIQUE (user_id, dedupe_key)` در `notifications` | یادآوری‌ها و گزارش هفتگی با اجرای دوباره تکراری نمی‌شوند |
+| `user_status_changes` و قراردادها حذف یا ویرایش نمی‌شوند | سابقه‌ی تصمیم‌ها باید قابل پیگیری بماند |
+| `ai_messages.data` از نوع `JSONB` است | پیش‌نویس ساختار ثابتی برای جست‌وجو ندارد و فقط یک بار در فرم خوانده می‌شود؛ پروژه‌ی واقعی در جدول‌های عادی ثبت می‌شود |
+| حذف کاربر یا گفتگو، پیام‌های دستیار را هم حذف می‌کند (`CASCADE`) | داده‌ی شخصی است، نه سابقه‌ی کسب‌وکار |

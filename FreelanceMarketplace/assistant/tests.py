@@ -184,7 +184,7 @@ class FreelancerTaskTests(AssistantTestCase):
         self.model.assert_not_called()
 
     def test_analysis_gets_the_project_but_no_contact_data(self):
-        self.stranger.phone_number = "+989121112233"
+        self.stranger.phone = "09121112233"
         self.stranger.save()
         self.post(self.stranger, task="analyze", project=self.match.pk)
         sent = self.sent()

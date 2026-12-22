@@ -1,0 +1,100 @@
+# The whole site on one machine:  cp .env.example .env  →  docker compose up -d --build
+name: marketplace
+
+x-app: &app
+  build: .
+  image: marketplace-app
+  environment: &app-env
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?copy .env.example to .env and fill it in}
+    DJANGO_DEBUG: "0"
+    DB_HOST: db
+    DB_NAME: marketplace
+    DB_USER: marketplace
+    DB_PASSWORD: ${DB_PASSWORD:?copy .env.example to .env and fill it in}
+    ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
+    CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-}
+    BEHIND_HTTPS_PROXY: ${BEHIND_HTTPS_PROXY:-0}
+    SITE_URL: ${SITE_URL:-http://localhost:8000}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    EMAIL_HOST: ${EMAIL_HOST:-}
+    EMAIL_PORT: ${EMAIL_PORT:-587}
+    EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+    EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+    EMAIL_USE_TLS: ${EMAIL_USE_TLS:-1}
+    DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-}
+    AI_BASE_URL: ${AI_BASE_URL:-}
+    AI_API_KEY: ${AI_API_KEY:-}
+    AI_MODEL: ${AI_MODEL:-}
+    AI_REASONING_EFFORT: ${AI_REASONING_EFFORT:-}
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: marketplace
+      POSTGRES_USER: marketplace
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?copy .env.example to .env and fill it in}
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      # over TCP: the temporary server of the first start listens on the socket only
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U marketplace -d marketplace"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # creates or updates the tables, then stops; the other services wait for it
+  setup:
+    <<: *app
+    command: ["sh", "-c", "exec python manage.py setup_database $${DEMO_DATA:+--demo}"]
+    environment:
+      <<: *app-env
+      DEMO_DATA: ${DEMO_DATA:-}
+    depends_on:
+      db: {condition: service_healthy}
+    healthcheck: {disable: true}
+    restart: "no"
+
+  web:
+    <<: *app
+    ports: ["${WEB_ADDRESS:-127.0.0.1}:${WEB_PORT:-8000}:8000"]
+    volumes: ["uploads:/data"]
+    depends_on:
+      setup: {condition: service_completed_successfully}
+
+  # e-mail queue, deadline reminders, weekly report
+  automations:
+    <<: *app
+    command: ["python", "manage.py", "run_automations", "--loop", "60"]
+    depends_on:
+      setup: {condition: service_completed_successfully}
+    healthcheck: {disable: true}
+
+  # local model; only started when COMPOSE_PROFILES contains "ai"
+  ai:
+    image: ollama/ollama:latest
+    profiles: [ai]
+    volumes: ["ollama:/root/.ollama"]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  # downloads the model once (several GB), then stops
+  ai-model:
+    image: ollama/ollama:latest
+    profiles: [ai]
+    environment: {OLLAMA_HOST: "ai:11434"}
+    entrypoint: ["ollama", "pull", "${AI_MODEL:-gemma4:e2b}"]
+    depends_on:
+      ai: {condition: service_healthy}
+    restart: "no"
+
+volumes:
+  db:
+  uploads:
+  ollama:

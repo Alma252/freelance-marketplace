@@ -1,0 +1,11 @@
+# only what the image needs; above all no secrets and no uploads
+*
+!requirements.txt
+!database
+!FreelanceMarketplace
+**/.env
+**/.env.*
+**/__pycache__
+**/*.pyc
+FreelanceMarketplace/private_media
+FreelanceMarketplace/staticfiles

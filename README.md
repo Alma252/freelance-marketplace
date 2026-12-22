@@ -5,7 +5,10 @@
 - **تمرین ۲:** طراحی و پیاده‌سازی پایگاه داده (PostgreSQL) — مستندات کامل در [docs/database.md](docs/database.md)
 - **تمرین ۳:** احراز هویت کاربران با **Django**: ورود، ثبت‌نام و بازیابی رمز عبور
 - **تمرین ۴ :** نسخه‌ی MVP پلتفرم: ثبت و جست‌وجوی پروژه، ارسال و بررسی پیشنهاد، پروفایل کاربر
--  فاز ۵: فضای کاری، تعامل و چرخه حیات پروژه
+- **فاز ۵:** فضای کاری، تعامل و چرخه حیات پروژه
+- **پروژه‌ی نهایی:** استخدام و قرارداد، اعلان و اتوماسیون، پنل مدیریت، جست‌وجوی فریلنسر، دستیار هوشمند و استقرار با Docker
+
+**سریع‌ترین راه اجرا:** [اجرا با Docker](#اجرا-با-docker). مستندات: [نیازمندی‌ها](docs/requirements.md)، [دیتابیس و ERD](docs/database.md)، [بک‌لاگ](docs/jira-backlog.md).
 
 ## اعضای تیم
 
@@ -18,6 +21,8 @@
 - Python 3.10، Django 5.2
 - PostgreSQL 14+ (درایور `psycopg` 3)
 - هش رمز با Argon2 (`argon2-cffi`)
+- دستیار هوشمند: مدل باز Gemma با Ollama (محلی) یا Cloudflare Workers AI
+- استقرار: Docker Compose، Gunicorn، WhiteNoise؛ CI با GitHub Actions
 - HTML/CSS/JavaScript ساده (راست‌به‌چپ و واکنش‌گرا)
 
 ## قابلیت‌ها
@@ -58,56 +63,86 @@
 
 - رمز عبور فقط به‌صورت **هش Argon2** در `users.password_hash` ذخیره می‌شود.
 - پیام ورود ناموفق و بازیابی رمز، وجود یا عدم وجود ایمیل را فاش نمی‌کند.
-- **Rate Limiting** (سمت Backend): ورود حداکثر ۵ تلاش در ۵ دقیقه برای هر جفت IP+ایمیل (و ۲۰ تلاش برای هر IP)، بازیابی رمز حداکثر ۳ درخواست در ۱۰ دقیقه؛ پس از عبور از حد، پاسخ `429 Too Many Requests` برگردانده می‌شود. (شمارنده‌ها در حافظه‌ی پروسس هستند؛ برای چند پروسس باید از Redis یا کش دیتابیس استفاده شود.)
+- **Rate Limiting** (سمت Backend): ورود حداکثر ۵ تلاش در ۵ دقیقه برای هر جفت IP+ایمیل (و ۲۰ تلاش برای هر IP)، بازیابی رمز حداکثر ۳ درخواست در ۱۰ دقیقه؛ پس از عبور از حد، پاسخ `429 Too Many Requests` برگردانده می‌شود. (در حالت production شمارنده‌ها در کش دیتابیس هستند، پس بین همه‌ی پروسس‌ها مشترک‌اند.)
 - سشن‌ها در دیتابیس ذخیره می‌شوند؛ خروج فقط با درخواست POST.
 - همه فرم‌ها محافظت CSRF دارند و در سمت سرور هم اعتبارسنجی می‌شوند.
 - اطلاعات محرمانه (کلید Django، رمز دیتابیس) در فایل `.env` هستند که در Git نیست.
 
-## پیش‌نیازها
+## اجرا با Docker
 
-- Python 3.10 یا بالاتر (روی اوبونتو ممکن است لازم باشد: `sudo apt install python3-venv`)
-- PostgreSQL 14 یا بالاتر
-
-## روش اجرای برنامه
+پیش‌نیاز فقط Docker با Compose است. این روش از محیط توسعه مستقل است و دیتابیس خودش را می‌سازد.
 
 ```bash
 git clone <آدرس مخزن>
 cd freelance-marketplace
+cp .env.example .env
+#   DJANGO_SECRET_KEY و DB_PASSWORD را با دو مقدار تصادفی پر کنید.
+#   برای ارائه، DEMO_DATA=1 بگذارید تا داده و حساب‌های آزمایشی ساخته شوند.
+docker compose up -d --build
+docker compose ps                      # web باید healthy باشد
+```
 
-# 1) دیتابیس
-createdb lab_freelance          # اگر قبلاً ساخته نشده است
-psql -d lab_freelance -v ON_ERROR_STOP=1 -f database/schema.sql
-psql -d lab_freelance -v ON_ERROR_STOP=1 -f database/seed.sql        # داده نمونه
-./database/apply_migrations.sh lab_freelance                          # 002 ... 010
+سایت در <http://localhost:8000/> است. اجرای اول، مدل دستیار را هم دانلود می‌کند (چند گیگابایت)؛ بقیه‌ی سایت منتظر آن نمی‌ماند.
 
-# 2) محیط مجازی و کتابخانه‌ها
+| سرویس | کار |
+|---|---|
+| `db` | PostgreSQL 16 |
+| `setup` | جدول‌ها را می‌سازد یا به‌روز می‌کند و تمام می‌شود |
+| `web` | سایت با Gunicorn، بدون دسترسی root |
+| `automations` | ایمیل‌ها، یادآوری‌ها و گزارش هفتگی |
+| `ai`، `ai-model` | مدل محلی با Ollama؛ با خالی کردن `COMPOSE_PROFILES` اجرا نمی‌شوند |
+
+```bash
+docker compose exec web python manage.py create_admin admin@example.com   # حساب مدیر
+docker compose logs -f web                                                # لاگ و خطاها
+docker compose exec -T db pg_dump -U marketplace marketplace > backup.sql # پشتیبان
+git pull && docker compose up -d --build                                  # به‌روزرسانی؛ داده‌ها می‌مانند
+docker compose down                                                       # توقف؛ داده‌ها می‌مانند
+```
+
+**نکته‌های production**
+
+- `DEBUG` در Docker همیشه خاموش است و کلیدها فقط از `.env` خوانده می‌شوند که در Git و image نیست.
+- `DEMO_DATA` را در سایت واقعی خالی بگذارید، چون رمز حساب‌های آزمایشی عمومی است.
+- به طور پیش‌فرض سایت فقط از همان کامپیوتر باز می‌شود. برای شبکه `WEB_ADDRESS=0.0.0.0` بگذارید و نام یا IP را در `ALLOWED_HOSTS` بنویسید.
+- برای HTTPS یک Reverse Proxy (مثل Caddy یا Nginx) جلوی سایت بگذارید، سپس `BEHIND_HTTPS_PROXY=1` و `CSRF_TRUSTED_ORIGINS=https://نام-دامنه`. با این کار کوکی امن، HSTS و انتقال به HTTPS فعال می‌شود.
+- `/health/` اگر سایت و دیتابیس سالم باشند ۲۰۰ و وگرنه ۵۰۳ می‌دهد.
+
+## اجرا برای توسعه، بدون Docker
+
+پیش‌نیاز: Python 3.10 یا بالاتر (روی اوبونتو ممکن است `sudo apt install python3-venv` لازم باشد) و PostgreSQL 14 یا بالاتر.
+
+```bash
+git clone <آدرس مخزن>
+cd freelance-marketplace
+createdb lab_freelance
+
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# 3) تنظیمات محلی
 cd FreelanceMarketplace
 cp .env.example .env
 #   در فایل .env مقدارهای DJANGO_SECRET_KEY، DB_USER و DB_PASSWORD را پر کنید.
 #   روی سیستم توسعه DJANGO_DEBUG=1 بگذارید.
 #   ساخت کلید:  python -c "import secrets; print(secrets.token_urlsafe(50))"
 
-# 4) جدول‌های داخلی Django، حساب‌های آزمایشی و اجرا
-python manage.py migrate
-python manage.py set_demo_passwords
+python manage.py setup_database --demo   # جدول‌ها، داده‌ی نمونه و حساب‌های آزمایشی
 python manage.py runserver
 ```
+
+بعد از هر `git pull` دوباره `python manage.py setup_database` را اجرا کنید؛ فقط مایگریشن‌های جدید اجرا می‌شوند و داده‌ها می‌مانند.
 
 سپس <http://127.0.0.1:8000/> را باز کنید.
 
 نکته‌ها:
 - **ایمیل‌های توسعه** (مثل لینک بازیابی رمز) در **ترمینالی که `runserver` در آن اجرا شده** چاپ می‌شوند.
 - اگر دسترسی به PyPI ندارید: `pip install -i https://mirror-pypi.runflare.com/simple -r requirements.txt`
-- مدل‌های Django روی جدول‌های موجود دیتابیس سوار شده‌اند (`managed = False`)؛ `migrate` فقط جدول‌های داخلی Django را می‌سازد و به جدول‌های پروژه دست نمی‌زند.
+- مدل‌های Django روی جدول‌های SQL سوار شده‌اند (`managed = False`)؛ `migrate` فقط جدول‌های داخلی Django را می‌سازد. جدول‌های پروژه را `setup_database` از روی `database/schema.sql` و `database/migrations/` می‌سازد.
 
 ## حساب‌های آزمایشی (فقط برای محیط توسعه)
 
-کاربران `database/seed.sql` هش ساختگی دارند. دستور `python manage.py set_demo_passwords` (فقط وقتی `DEBUG=True`) برای آن‌ها رمز زیر را می‌گذارد:
+`setup_database --demo` (در Docker: `DEMO_DATA=1`) روی دیتابیس **خالی** این حساب‌ها را می‌سازد. برای برگرداندن رمزها در محیط توسعه: `python manage.py set_demo_passwords`.
 
 | نقش | ایمیل | رمز |
 |---|---|---|
@@ -121,7 +156,7 @@ python manage.py runserver
 
 ## تغییرات دیتابیس
 
-نسبت به تمرین ۲ فقط یک تغییر وجود دارد: ستون `last_login` در جدول `users` (`database/migrations/002_users_last_login.sql`). در تمرین ۴ ساختار دیتابیس تغییر نکرد.
+هر تغییر یک فایل SQL شماره‌دار در `database/migrations/` است (002 تا 011). فهرست جدول‌ها، دلیل تصمیم‌ها و ERD در [docs/database.md](docs/database.md) آمده است.
 
 ## ساختار مخزن
 
@@ -129,8 +164,11 @@ python manage.py runserver
 .
 ├── README.md
 ├── requirements.txt
+├── Dockerfile، docker-compose.yml، .env.example
+├── .github/workflows/ci.yml     # تست و Build خودکار
+├── scripts/                     # smoke test و تولید ERD
 ├── database/                    # اسکریپت‌های PostgreSQL (تمرین ۲) + migrations
-├── docs/                        # ERD و مستندات دیتابیس
+├── docs/                        # نیازمندی‌ها، دیتابیس و ERD، بک‌لاگ
 └── FreelanceMarketplace/        # پروژه Django
     ├── manage.py
     ├── .env.example
@@ -209,12 +247,12 @@ stateDiagram-v2
 
 ### راه‌اندازی دیتابیس
 
-فایل‌های SQL باید به این ترتیب اجرا شوند (اسکریپت زیر همین کار را انجام می‌دهد):
+`python manage.py setup_database --demo` همه‌ی این مراحل را انجام می‌دهد. برای اجرای دستی، ترتیب فایل‌ها این است:
 
 ```bash
 psql -d lab_freelance -f database/schema.sql
 psql -d lab_freelance -f database/seed.sql
-./database/apply_migrations.sh lab_freelance   # 002 ... 010 به ترتیب
+./database/apply_migrations.sh lab_freelance   # 002 ... 011 به ترتیب
 ./database/run_sql_tests.sh lab_freelance      # باید پنج بار "tests passed" نمایش دهد
 ```
 
@@ -358,7 +396,24 @@ docker exec marketplace-ollama ollama pull gemma4:e2b
 
 ```bash
 cd FreelanceMarketplace
-python manage.py test
+python manage.py test              # همه
+python manage.py test proposals    # فقط یک بخش
 ```
 
-دیتابیس تست از روی همان فایل‌های `database/*.sql` ساخته می‌شود، پس تست‌ها با تریگرها و قیدهای واقعی اجرا می‌شوند. کاربر دیتابیس باید مجوز `CREATEDB` داشته باشد.
+دیتابیس تست از روی همان فایل‌های `database/*.sql` ساخته می‌شود، پس تست‌ها با تریگرها و قیدهای واقعی اجرا می‌شوند. کاربر دیتابیس باید مجوز `CREATEDB` داشته باشد. تست‌ها به مدل هوش مصنوعی یا اینترنت نیاز ندارند.
+
+| قاعده‌ی خواسته‌شده | تست |
+|---|---|
+| پیشنهاد تکراری، پیشنهاد برای پروژه‌ی خود | `proposals/tests.py`: `ProposalSubmitTests` |
+| بیش از یک قرارداد برای پروژه | `proposals/tests.py`: `ContractTests` |
+| دسترسی غیرمجاز به گفتگو و فضای کاری | `workspace/tests.py`: `ConversationTests`، `WorkspaceTests` |
+| ثبت نظر پیش از تکمیل پروژه | `workspace/tests.py`: `ReviewRuleTests` |
+
+**کل مسیر روی نصب واقعی:** اسکریپت زیر از ثبت پروژه تا قرارداد، تحویل فایل و ثبت نظر را با HTTP روی سایت در حال اجرا امتحان می‌کند. فقط روی نصب با `DEMO_DATA=1`، چون داده می‌سازد.
+
+```bash
+pip install requests
+python scripts/smoke_test.py http://localhost:8000
+```
+
+**CI:** با هر push و Pull Request، فایل `.github/workflows/ci.yml` تست‌ها را روی PostgreSQL اجرا می‌کند، image را می‌سازد، سایت را روی دیتابیس خالی بالا می‌آورد و همین اسکریپت را روی آن اجرا می‌کند.
