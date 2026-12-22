@@ -63,6 +63,10 @@
                             <a href="{% url 'projects:list' %}">پروژه‌ها</a>
                         </li>
 
+                        <li>
+                            <a href="{% url 'profiles:freelancers' %}">فریلنسرها</a>
+                        </li>
+
                         {% if not user_is_admin %}
 
                             <li>
@@ -267,6 +271,9 @@
 
                     <li>
                         <a href="{% url 'projects:mine' %}">پروژه‌های من</a>
+                    </li>
+                    <li>
+                        <a href="{% url 'profiles:freelancers' %}">یافتن فریلنسر</a>
                     </li>
                 </ul>
             </div>

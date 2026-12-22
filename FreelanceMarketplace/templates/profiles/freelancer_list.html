@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load static humanize %}
+{% block title %}یافتن فریلنسر{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/workspace.css' %}">
+<link rel="stylesheet" href="{% static 'css/panel.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="ws">
+  <h1 class="ap-title">یافتن فریلنسر</h1>
+
+  <form method="get" class="ws-card ws-stack">
+    <div class="ap-filter">
+      <div class="ws-field ap-filter__grow"><label for="q">جست‌وجو</label><input type="search" id="q" name="q" value="{{ q }}" placeholder="نام، عنوان حرفه‌ای یا معرفی"></div>
+      <div class="ws-field"><label for="availability">وضعیت همکاری</label>
+        <select id="availability" name="availability"><option value="">همه</option>{% for key, label in availabilities %}<option value="{{ key }}"{% if key == availability %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="ws-field"><label for="max_rate">حداکثر نرخ ساعتی (تومان)</label><input type="number" id="max_rate" name="max_rate" min="0" value="{{ max_rate|default_if_none:''|stringformat:'s' }}"></div>
+      <div class="ws-field"><label for="sort">ترتیب</label>
+        <select id="sort" name="sort">{% for key, label in sorts %}<option value="{{ key }}"{% if key == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    </div>
+    <fieldset class="fl-skills">
+      <legend>مهارت‌ها <small>(فریلنسر باید همه‌ی موارد انتخاب‌شده را داشته باشد)</small></legend>
+      {% for s in skills %}<label class="fl-skill"><input type="checkbox" name="skills" value="{{ s.pk }}"{% if s.pk in chosen_ids %} checked{% endif %}><span>{{ s.name }}</span></label>{% endfor %}
+    </fieldset>
+    <div class="ws-actions">
+      <button type="submit" class="ws-btn ws-btn--primary">جست‌وجو</button>
+      {% if querystring %}<a class="ws-btn" href="{% url 'profiles:freelancers' %}">پاک کردن فیلترها</a>{% endif %}
+    </div>
+  </form>
+
+  <p class="ws-hint ap-count">{{ page.paginator.count }} فریلنسر</p>
+  <div class="fl-grid">
+    {% for p in page %}
+      <article class="ws-card fl-card">
+        <div class="ws-proposal__head">
+          {% include "workspace/_avatar.html" with u=p.user size="lg" %}
+          <div class="ws-proposal__who">
+            <a class="ws-party__name" href="{% url 'profiles:public' p.user_id %}">{{ p.user.get_full_name }}</a>
+            <small>{{ p.professional_title|default:"" }}</small>
+          </div>
+        </div>
+        <div class="ws-row__meta">
+          <span>{% if p.review_count %}<span class="fl-star" aria-hidden="true">★</span> {{ p.rating|floatformat:1 }} <small>({{ p.review_count }} نظر)</small>{% else %}<small>بدون نظر</small>{% endif %}</span>
+          <small>{{ p.completed }} پروژه‌ی تکمیل‌شده</small>
+          {% if p.location %}<small>{{ p.location }}</small>{% endif %}
+        </div>
+        {% if p.bio %}<p class="ws-hint">{{ p.bio|truncatechars:140 }}</p>{% endif %}
+        <div class="ws-tags fl-tags">{% for s in p.skills.all %}<span class="ws-tag{% if s.pk in chosen_ids %} ws-tag--cat{% endif %}">{{ s.name }}</span>{% endfor %}</div>
+        <div class="fl-foot">
+          <span>{% if p.hourly_rate %}<strong>{{ p.hourly_rate|floatformat:0|intcomma:False }}</strong> <small>تومان در ساعت</small>{% else %}<small>نرخ توافقی</small>{% endif %}</span>
+          <span class="ws-pill fl-pill--{{ p.availability }}">{{ p.get_availability_display }}</span>
+        </div>
+      </article>
+    {% empty %}
+      <div class="ws-card ws-empty"><p>فریلنسری با این مشخصات پیدا نشد. مهارت کمتری انتخاب کنید یا فیلترها را پاک کنید.</p></div>
+    {% endfor %}
+  </div>
+  {% include "panel/_pager.html" %}
+</div>
+{% endblock %}
