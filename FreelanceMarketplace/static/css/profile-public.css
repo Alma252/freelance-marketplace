@@ -69,6 +69,8 @@
 .pp-sent { display: grid; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
 .pp-sent li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 12px; background: #f6faf8; }
 .pp-sent span { color: #0b6b40; font-weight: 700; }
+.pp-invite-note { margin: 0; color: #34443d; line-height: 1.9; }
+.pp-invite-note a { font-weight: 700; }
 
 .pp-ground { height: 120px; background: url("../images/waves.svg") bottom / 100% 120px no-repeat; }
 

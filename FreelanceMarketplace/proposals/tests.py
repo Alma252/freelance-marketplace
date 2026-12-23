@@ -280,4 +280,7 @@ class InvitationTests(MarketplaceTestCase):
         url = reverse("profiles:public", args=[self.stranger.pk])
         self.assertContains(self.client.get(url), "ارسال دعوت")
         self.invite(self.employer, self.stranger)
-        self.assertNotContains(self.client.get(url), "ارسال دعوت")
+        page = self.client.get(url)
+        self.assertNotContains(page, "ارسال دعوت")
+        self.assertContains(page, "دعوت به پروژه")
+        self.assertContains(page, "در انتظار پاسخ")

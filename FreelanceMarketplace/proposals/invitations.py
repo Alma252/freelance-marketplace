@@ -30,6 +30,42 @@ def invitable_projects(employer, freelancer):
     )
 
 
+def invitable_freelancer_ids(employer, freelancer_ids):
+    """Ids among freelancer_ids that can still be invited to at least one open project."""
+    freelancer_ids = [pk for pk in freelancer_ids if pk != employer.pk]
+    open_ids = set(
+        Project.objects.filter(employer=employer, status=Project.Status.OPEN).values_list("pk", flat=True)
+    )
+    if not open_ids or not freelancer_ids:
+        return set()
+    taken = {pk: set() for pk in freelancer_ids}
+    rows = list(
+        Invitation.objects.filter(project_id__in=open_ids, freelancer_id__in=freelancer_ids)
+        .values_list("freelancer_id", "project_id")
+    ) + list(
+        Proposal.objects.filter(project_id__in=open_ids, freelancer_id__in=freelancer_ids)
+        .values_list("freelancer_id", "project_id")
+    )
+    for freelancer_id, project_id in rows:
+        taken[freelancer_id].add(project_id)
+    return {pk for pk, projects in taken.items() if projects != open_ids}
+
+
+def invite_note(employer, freelancer, invitable, sent):
+    """Why the invite form is hidden. Empty when the employer can still send an invite."""
+    if invitable:
+        return ""
+    if not Project.objects.filter(employer=employer, status=Project.Status.OPEN).exists():
+        return "no_open_project"
+    if Proposal.objects.filter(
+        project__employer=employer, project__status=Project.Status.OPEN, freelancer=freelancer
+    ).exists():
+        return "already_applied"
+    if sent:
+        return "already_invited"
+    return "cannot_invite"
+
+
 @transaction.atomic
 def invite(project_id, employer, freelancer, message=""):
     # the lock makes parallel requests wait, so the checks below stay true

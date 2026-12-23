@@ -7,6 +7,7 @@ from django.core.paginator import Paginator
 from django.db.models import Avg, Count, Prefetch
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from accounts.models import is_admin
@@ -359,7 +360,7 @@ def invitation_send(request, user_id):
             messages.error(request, "ارسال دعوت ناموفق بود. دوباره تلاش کنید.")
         else:
             messages.success(request, "دعوت ارسال شد.")
-    return redirect("profiles:public", user_id=freelancer.pk)
+    return redirect(reverse("profiles:public", args=[freelancer.pk]) + "#invite")
 
 
 @login_required

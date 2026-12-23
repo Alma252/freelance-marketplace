@@ -42,9 +42,9 @@
       <div class="pp-id__actions">
         {% if is_me %}
           <a class="mk-btn" href="{% url 'profiles:me' %}"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#edit"/></svg>ویرایش پروفایل</a>
-        {% else %}
-          {% if invitable %}<a class="mk-btn" href="#invite"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#mail"/></svg>دعوت به پروژه</a>{% endif %}
-          {% if not user_is_admin %}<a class="pp-ghost" href="{% url 'reports:user' target.pk %}">گزارش تخلف</a>{% endif %}
+        {% elif not user_is_admin %}
+          <a class="mk-btn" href="#invite"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#mail"/></svg>دعوت به پروژه</a>
+          <a class="pp-ghost" href="{% url 'reports:user' target.pk %}">گزارش تخلف</a>
         {% endif %}
       </div>
     </div>
@@ -72,6 +72,7 @@
   </ul>
 
   <nav class="pp-jump" aria-label="بخش‌های پروفایل">
+    {% if not is_me and not user_is_admin %}<a href="#invite">دعوت</a>{% endif %}
     {% if profile.bio %}<a href="#about">درباره</a>{% endif %}
     {% if completed %}<a href="#done">پروژه‌های تکمیل‌شده</a>{% endif %}
     {% if sections.portfolio %}<a href="#portfolio">نمونه‌کارها</a>{% endif %}
@@ -85,28 +86,34 @@
     <div class="pf-stack">
 
       {% if not is_me and not user_is_admin %}
-        {% if invitable or sent_invitations %}
-          <section class="pf-card pp-card pf-invite" id="invite">
-            <h2 class="pf-card__title pf-card__title--bar">دعوت به پروژه</h2>
-            {% if sent_invitations %}
-              <ul class="pp-sent">{% for i in sent_invitations %}<li><strong>{{ i.project.title }}</strong><span>{{ i.get_status_display }}</span></li>{% endfor %}</ul>
-            {% endif %}
-            {% if invitable %}
-              <form method="post" action="{% url 'proposals:invite' target.pk %}">
-                {% csrf_token %}
-                <label>پروژه
-                  <select name="project" required>
-                    {% for p in invitable %}<option value="{{ p.pk }}">{{ p.title }}</option>{% endfor %}
-                  </select>
-                </label>
-                <label>پیام
-                  <textarea name="message" rows="3" maxlength="1000" placeholder="پیام کوتاه (اختیاری)"></textarea>
-                </label>
-                <button type="submit">ارسال دعوت</button>
-              </form>
-            {% endif %}
-          </section>
-        {% endif %}
+        <section class="pf-card pp-card pf-invite" id="invite">
+          <h2 class="pf-card__title pf-card__title--bar">دعوت به پروژه</h2>
+          {% if sent_invitations %}
+            <ul class="pp-sent">{% for i in sent_invitations %}<li><strong>{{ i.project.title }}</strong><span>{{ i.get_status_display }}</span></li>{% endfor %}</ul>
+          {% endif %}
+          {% if invitable %}
+            <form method="post" action="{% url 'proposals:invite' target.pk %}">
+              {% csrf_token %}
+              <label>پروژه
+                <select name="project" required>
+                  {% for p in invitable %}<option value="{{ p.pk }}">{{ p.title }}</option>{% endfor %}
+                </select>
+              </label>
+              <label>پیام
+                <textarea name="message" rows="3" maxlength="1000" placeholder="پیام کوتاه (اختیاری)"></textarea>
+              </label>
+              <button type="submit">ارسال دعوت</button>
+            </form>
+          {% elif invite_note == "no_open_project" %}
+            <p class="pp-invite-note">برای دعوت، باید یک پروژه باز داشته باشید. <a href="{% url 'projects:create' %}">پروژه ثبت کنید</a> یا <a href="{% url 'projects:mine' %}">پروژه‌های خود را ببینید</a>.</p>
+          {% elif invite_note == "already_applied" %}
+            <p class="pp-invite-note">این فریلنسر برای پروژه باز شما پیشنهاد فرستاده است. پیشنهاد را از صفحه همان پروژه بررسی کنید.</p>
+          {% elif invite_note == "already_invited" %}
+            <p class="pp-invite-note">دعوت شما برای این فریلنسر ثبت شده و منتظر پاسخ است.</p>
+          {% else %}
+            <p class="pp-invite-note">الان نمی‌توان این فریلنسر را به پروژه دعوت کرد.</p>
+          {% endif %}
+        </section>
       {% endif %}
 
       {% if profile.bio %}

@@ -29,7 +29,7 @@
     {% if p.skills.all|length > 4 %}<li class="fl-tags__more">+{{ p.skills.all|length|add:"-4"|fa_digits }}</li>{% endif %}
   </ul>
   <div class="fl-card__foot">
-    {% if can_invite and p.user_id != user.pk and p.availability != "unavailable" %}
+    {% if p.can_invite %}
       <a class="mk-btn fl-invite" href="{% url 'profiles:public' p.user_id %}#invite"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#send"/></svg>دعوت به همکاری</a>
     {% endif %}
     <a class="fl-view" href="{% url 'profiles:public' p.user_id %}"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#eye"/></svg>مشاهده‌ی پروفایل</a>

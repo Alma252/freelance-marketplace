@@ -83,6 +83,15 @@ class FreelancerSearchTests(MarketplaceTestCase):
         self.assertContains(response, "اطلاعات همکاری")
         self.assertContains(response, "css/profile-public.css")
 
+    def test_public_profile_keeps_the_invite_section_when_invite_is_blocked(self):
+        self.client.force_login(self.employer)
+        blocked = self.client.get(reverse("profiles:public", args=[self.sara.pk]))
+        self.assertContains(blocked, "دعوت به پروژه")
+        self.assertContains(blocked, "پیشنهاد فرستاده است")
+        self.assertNotContains(blocked, "ارسال دعوت")
+        open_profile = self.client.get(reverse("profiles:public", args=[self.stranger.pk]))
+        self.assertContains(open_profile, "ارسال دعوت")
+
     def test_admin_and_blocked_users_have_no_public_profile(self):
         User.objects.filter(pk=self.reza.pk).update(status=User.STATUS_BLOCKED)
         self.client.force_login(self.sara)
@@ -94,7 +103,12 @@ class FreelancerSearchTests(MarketplaceTestCase):
         self.client.force_login(self.employer)
         response = self.client.get(reverse("profiles:freelancers"))
         self.assertContains(response, "Backend developer")
-        self.assertContains(response, "دعوت به همکاری")  # the employer has an open project
+        # sara and reza already applied to the only open project, so they cannot be invited
+        self.assertNotContains(response, f'href="/users/{self.sara.pk}/#invite"')
+        self.make_profile(self.stranger, professional_title="Writer")
+        response = self.client.get(reverse("profiles:freelancers"))
+        self.assertContains(response, "دعوت به همکاری")
+        self.assertContains(response, f'href="/users/{self.stranger.pk}/#invite"')
         self.assertIsNone(response.context["featured"])  # nobody has a review yet
         web = Category.objects.create(title="Web")
         self.project.categories.add(web)

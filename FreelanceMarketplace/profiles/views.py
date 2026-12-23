@@ -11,7 +11,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.models import is_admin
 from projects.models import Category, Project
-from proposals.invitations import invitable_projects
+from proposals.invitations import invite_note, invitable_freelancer_ids, invitable_projects
 from proposals.models import Invitation
 from reviews.services import received_reviews
 from workspace.storage import private_storage
@@ -228,18 +228,27 @@ def freelancer_list(request):
     querystring.pop("page", None)
     without_category = querystring.copy()
     without_category.pop("category", None)
+    page = Paginator(found, 12).get_page(request.GET.get("page"))
+    shown = list(page.object_list)
+    if featured is not None:
+        shown.append(featured)
+    invite_ids = set()
+    if not is_admin(request.user):
+        invite_ids = invitable_freelancer_ids(request.user, [p.user_id for p in shown])
+    for profile in shown:
+        profile.can_invite = (
+            profile.user_id in invite_ids
+            and profile.availability != Profile.Availability.UNAVAILABLE
+        )
     return render(
         request,
         "profiles/freelancer_list.html",
         {
-            "page": Paginator(found, 12).get_page(request.GET.get("page")),
+            "page": page,
             "skills": freelancer_skills(),
             "categories": Category.objects.all(),
             "category": category,
             "featured": featured,
-            "can_invite": not is_admin(request.user) and Project.objects.filter(
-                employer=request.user, status=Project.Status.OPEN
-            ).exists(),
             "chosen_ids": {s.pk for s in chosen},
             "availabilities": Profile.Availability.choices,
             "sorts": [(key, value[0]) for key, value in SORTS.items()],
@@ -259,6 +268,10 @@ def profile_public(request, user_id):
         raise Http404
     profile = Profile.objects.filter(user=target).first()
     page = Paginator(received_reviews(target), 10).get_page(request.GET.get("page"))
+    invitable = list(invitable_projects(request.user, target)) if target != request.user else []
+    sent = list(
+        Invitation.objects.filter(project__employer=request.user, freelancer=target).select_related("project")
+    ) if target != request.user else []
     return render(
         request,
         "profiles/public_profile.html",
@@ -272,10 +285,10 @@ def profile_public(request, user_id):
             "completed": completed_projects(target),
             "page": page,
             "is_me": target.pk == request.user.pk,
-            "invitable": invitable_projects(request.user, target) if target != request.user else [],
-            "sent_invitations": Invitation.objects.filter(
-                project__employer=request.user, freelancer=target
-            ).select_related("project"),
+            "invitable": invitable,
+            "sent_invitations": sent,
+            "invite_note": invite_note(request.user, target, invitable, sent)
+            if target != request.user and not is_admin(request.user) else "",
         },
     )
 
