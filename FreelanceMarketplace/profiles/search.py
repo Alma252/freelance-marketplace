@@ -3,7 +3,7 @@ from django.db.models import Avg, Count, F, OuterRef, Q, Subquery
 from django.db.models.functions import Coalesce
 
 from accounts.models import User
-from projects.models import Project
+from projects.models import Project, Skill
 from proposals.models import Proposal
 from reviews.models import Review
 
@@ -23,6 +23,19 @@ def _per_user(queryset, user_field, aggregate):
         queryset.filter(**{user_field: OuterRef("user_id")})
         .order_by().values(user_field).annotate(result=aggregate).values("result")
     )
+
+
+def category_skills(category_id):
+    """
+    Skills that belong to a category: asked for by its projects, and by fewer projects
+    of the other categories. A skill like Python, asked for everywhere, says nothing
+    about the category.
+    """
+    skills = Skill.objects.annotate(
+        inside=Count("projects", filter=Q(projects__categories=category_id), distinct=True),
+        outside=Count("projects", filter=~Q(projects__categories=category_id), distinct=True),
+    ).filter(inside__gt=0)
+    return [s.pk for s in skills if s.inside >= s.outside]
 
 
 def freelancers():
@@ -47,8 +60,11 @@ def freelancers():
     )
 
 
-def search(*, q="", skill_ids=(), availability="", max_rate=None, sort="rating"):
+def search(*, q="", skill_ids=(), category=None, availability="", max_rate=None, sort="rating"):
     found = freelancers()
+    if category:
+        # "graphic designers": people who have a skill that projects of this category need
+        found = found.filter(skills__in=category_skills(category))
     for word in q.split():
         found = found.filter(
             Q(user__first_name__icontains=word) | Q(user__last_name__icontains=word)
@@ -60,4 +76,20 @@ def search(*, q="", skill_ids=(), availability="", max_rate=None, sort="rating")
         found = found.filter(availability=availability)
     if max_rate is not None:
         found = found.filter(hourly_rate__lte=max_rate)
-    return found.order_by(*SORTS[sort][1], "-created_at", "-pk")
+    return found.distinct().order_by(*SORTS[sort][1], "-created_at", "-pk")
+
+
+def freelancer_skills():
+    """Skills that at least one listed freelancer has, with how many have it."""
+    return (
+        Skill.objects.filter(profiles__in=freelancers())
+        .annotate(people=Count("profiles", distinct=True))
+        .order_by("-people", "name")
+    )
+
+
+def featured_freelancer():
+    """The best rated freelancer who has at least one review; ties go to more completed projects."""
+    return freelancers().filter(review_count__gte=1).order_by(
+        F("rating").desc(nulls_last=True), "-completed", "-pk"
+    ).first()

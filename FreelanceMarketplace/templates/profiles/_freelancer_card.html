@@ -1,0 +1,37 @@
+{# needs: p (profile with rating, review_count, completed, skills), chosen_ids, can_invite; highlight=True for the card with the best rating #}
+{% load static humanize market %}
+{% static "images/icons.svg" as icons %}
+<article class="fl-card{% if highlight %} fl-card--featured{% endif %}">
+  {% if highlight %}<span class="fl-ribbon"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#trophy"/></svg>بالاترین امتیاز</span>{% endif %}
+  <div class="fl-card__top">
+    <span class="fl-state fl-state--{{ p.availability }}"><i aria-hidden="true"></i>{{ p.get_availability_display }}</span>
+    <a class="fl-photo" href="{% url 'profiles:public' p.user_id %}" tabindex="-1" aria-hidden="true">
+      {% if p.avatar_path %}<img src="{% url 'profiles:avatar' p.user_id %}?v={{ p.updated_at|date:'U' }}" alt="" loading="lazy">{% else %}<span>{{ p.user.first_name|slice:":1" }}&zwnj;{{ p.user.last_name|slice:":1" }}</span>{% endif %}
+    </a>
+  </div>
+  <div class="fl-card__who">
+    <h3><a href="{% url 'profiles:public' p.user_id %}">{{ p.user.get_full_name }}</a>{% if p.completed %}<svg class="mk-ic fl-verified" aria-label="پروژه‌ی انجام‌شده در سایت دارد"><use href="{{ icons }}#shield"/></svg>{% endif %}</h3>
+    {% if p.professional_title %}<p class="fl-title">{{ p.professional_title }}</p>{% endif %}
+    <p class="fl-rating">
+      {% if p.review_count %}<i aria-hidden="true">★</i> <b>{{ p.rating|floatformat:1|fa_digits }}</b> <small>({{ p.review_count|fa_digits }} نظر)</small>
+      {% else %}<small>هنوز نظری ندارد</small>{% endif %}
+    </p>
+  </div>
+  <ul class="fl-meta">
+    <li><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#check"/></svg>{% if p.completed %}{{ p.completed|fa_digits }} پروژه‌ی انجام‌شده{% else %}هنوز پروژه‌ای تمام نکرده{% endif %}</li>
+    <li><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#calendar"/></svg>عضو از {{ p.user.created_at|date:"Y/m"|fa_digits }}</li>
+    {% if p.location %}<li><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#pin"/></svg>{{ p.location }}</li>{% endif %}
+    <li><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#money"/></svg>{% if p.hourly_rate %}{{ p.hourly_rate|floatformat:0|intcomma:False|fa_digits }} تومان در ساعت{% else %}نرخ توافقی{% endif %}</li>
+  </ul>
+  {% if p.bio %}<p class="fl-bio">{{ p.bio|truncatechars:120 }}</p>{% endif %}
+  <ul class="fl-tags">
+    {% for s in p.skills.all|slice:":4" %}<li{% if s.pk in chosen_ids %} class="is-chosen"{% endif %}>{{ s.name }}</li>{% endfor %}
+    {% if p.skills.all|length > 4 %}<li class="fl-tags__more">+{{ p.skills.all|length|add:"-4"|fa_digits }}</li>{% endif %}
+  </ul>
+  <div class="fl-card__foot">
+    {% if can_invite and p.user_id != user.pk and p.availability != "unavailable" %}
+      <a class="mk-btn fl-invite" href="{% url 'profiles:public' p.user_id %}#invite"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#send"/></svg>دعوت به همکاری</a>
+    {% endif %}
+    <a class="fl-view" href="{% url 'profiles:public' p.user_id %}"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#eye"/></svg>مشاهده‌ی پروفایل</a>
+  </div>
+</article>

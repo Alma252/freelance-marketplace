@@ -269,6 +269,7 @@ class FreelancerSearchForm(forms.Form):
 
     q = forms.CharField(required=False)
     skills = forms.ModelMultipleChoiceField(Skill.objects.all(), required=False)
+    category = forms.IntegerField(required=False, min_value=1)
     availability = forms.ChoiceField(choices=Profile.Availability.choices, required=False)
     max_rate = forms.DecimalField(required=False, min_value=0, max_digits=12)
     sort = forms.ChoiceField(choices=[(k, v[0]) for k, v in SORTS.items()], required=False)

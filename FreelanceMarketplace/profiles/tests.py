@@ -2,7 +2,7 @@ from django.urls import reverse
 
 from FreelanceMarketplace.testing import MarketplaceTestCase
 from accounts.models import User
-from projects.models import Skill
+from projects.models import Category, Skill
 from reviews.services import submit_review
 from workspace.deliveries import approve_delivery, submit_delivery
 
@@ -87,3 +87,25 @@ class FreelancerSearchTests(MarketplaceTestCase):
         for user in (self.admin, self.reza):
             response = self.client.get(reverse("profiles:public", args=[user.pk]))
             self.assertEqual(response.status_code, 404)
+
+    def test_the_page_lists_real_people_and_filters(self):
+        self.client.force_login(self.employer)
+        response = self.client.get(reverse("profiles:freelancers"))
+        self.assertContains(response, "Backend developer")
+        self.assertContains(response, "دعوت به همکاری")  # the employer has an open project
+        self.assertIsNone(response.context["featured"])  # nobody has a review yet
+        web = Category.objects.create(title="Web")
+        self.project.categories.add(web)
+        self.project.skills.add(self.react)
+        only = self.client.get(reverse("profiles:freelancers"), {"category": web.pk})
+        self.assertEqual(list(only.context["page"].object_list), [self.sara_profile])
+
+    def test_the_best_rated_freelancer_is_featured(self):
+        self.finish_project(rating=5)
+        self.client.force_login(self.employer)
+        page = self.client.get(reverse("profiles:freelancers"))
+        self.assertEqual(page.context["featured"], self.sara_profile)
+        self.assertContains(page, "بالاترین امتیاز")
+        # a search hides the featured card, the person is just one of the results
+        found = self.client.get(reverse("profiles:freelancers"), {"q": "sara"})
+        self.assertIsNone(found.context["featured"])
