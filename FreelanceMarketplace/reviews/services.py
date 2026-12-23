@@ -1,6 +1,7 @@
 from django.db import transaction
 from django.db.models import Avg, Count
 
+from notifications import services as notifications
 from projects.models import Project
 
 from .forms import ReviewForm
@@ -23,13 +24,15 @@ def submit_review(project_id, reviewer, reviewee, rating, comment):
             raise ReviewError("فقط پس از تکمیل پروژه می‌توانید امتیاز و نظر ثبت کنید.")
         if Review.objects.filter(project=project, reviewer=reviewer).exists():
             raise ReviewError("شما قبلاً برای این پروژه نظر ثبت کرده‌اید.")
-        return Review.objects.create(
+        review = Review.objects.create(
             project=project,
             reviewer=reviewer,
             reviewee=reviewee,
             rating=rating,
             comment=comment,
         )
+        notifications.on_review(project, review)
+        return review
 
 
 def rating_summary(user):

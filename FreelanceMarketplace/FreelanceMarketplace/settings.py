@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "profiles",
     "workspace",
      "reviews",
+    "notifications",
 
     ]
 
@@ -66,6 +67,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "accounts.context_processors.role",
                 "workspace.context_processors.unread_messages",
+                "notifications.context_processors.unread_notifications",
             ],
         },
     },
@@ -113,8 +115,23 @@ SESSION_COOKIE_SAMESITE = "Lax"
 
 PASSWORD_RESET_TIMEOUT = 60 * 30
 
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-DEFAULT_FROM_EMAIL = "Marketplace Freelance <no-reply@marketplace.local>"
+# --- E-mail (printed in the terminal unless EMAIL_HOST is set) -------------------
+EMAIL_HOST = os.getenv("EMAIL_HOST", "")
+EMAIL_BACKEND = (
+    "django.core.mail.backends.smtp.EmailBackend"
+    if EMAIL_HOST
+    else "django.core.mail.backends.console.EmailBackend"
+)
+EMAIL_PORT = int(os.getenv("EMAIL_PORT") or 587)
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "1") == "1"
+EMAIL_TIMEOUT = 15
+DEFAULT_FROM_EMAIL = (
+    os.getenv("DEFAULT_FROM_EMAIL") or "Marketplace Freelance <no-reply@marketplace.local>"
+)
+# used for the links inside e-mails that are sent outside of a request
+SITE_URL = (os.getenv("SITE_URL") or "http://127.0.0.1:8000").rstrip("/")
 
 # --- Internationalization -------------------------------------------------------
 LANGUAGE_CODE = "fa"

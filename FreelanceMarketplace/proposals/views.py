@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.db import DatabaseError, IntegrityError, transaction
+from django.db import DatabaseError, IntegrityError
 from django.db.models import Avg, Count, Prefetch
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -38,16 +38,14 @@ def proposal_submit(request, project_id):
         if form.is_valid():
             d = form.cleaned_data
             try:
-                with transaction.atomic():
-                    Proposal.objects.create(
-                        project=project,
-                        freelancer=request.user,
-                        amount=d["amount"],
-                        cover_letter=d["cover_letter"],
-                        estimated_days=d["estimated_days"],
-                        estimated_hours=d.get("estimated_hours"),
-                        status=Proposal.Status.PENDING,
-                    )
+                services.send_proposal(
+                    project,
+                    request.user,
+                    amount=d["amount"],
+                    cover_letter=d["cover_letter"],
+                    estimated_days=d["estimated_days"],
+                    estimated_hours=d.get("estimated_hours"),
+                )
             except IntegrityError:
                 messages.error(request, "قبلاً برای این پروژه پیشنهاد ثبت کرده‌اید.")
                 return redirect("proposals:mine")

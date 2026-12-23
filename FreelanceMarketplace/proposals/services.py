@@ -13,6 +13,7 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
+from notifications import services as notifications
 from projects.models import Project
 from workspace.models import Conversation
 
@@ -40,6 +41,13 @@ def _require_negotiable(project, proposal):
 
 # ------------------------------------------------------------------ proposals
 @transaction.atomic
+def send_proposal(project, freelancer, **fields):
+    proposal = Proposal.objects.create(project=project, freelancer=freelancer, **fields)
+    notifications.on_proposal_sent(project, proposal)
+    return proposal
+
+
+@transaction.atomic
 def set_shortlisted(proposal_id, shortlisted):
     project, proposal = _lock(proposal_id)
     _require_negotiable(project, proposal)
@@ -56,6 +64,7 @@ def reject_proposal(proposal_id):
         raise HiringError("فقط پیشنهاد در انتظار قابل رد است.")
     proposal.status = Proposal.Status.REJECTED
     proposal.save(update_fields=["status"])
+    notifications.on_proposal_rejected(project, proposal.freelancer_id)
     return proposal
 
 
@@ -67,6 +76,7 @@ def withdraw_proposal(proposal_id):
         raise HiringError("فقط پیشنهاد در انتظار قابل انصراف است.")
     proposal.status = Proposal.Status.WITHDRAWN
     proposal.save(update_fields=["status"])
+    notifications.on_proposal_withdrawn(project, proposal)
     return proposal
 
 
@@ -97,9 +107,11 @@ def send_offer(proposal_id, *, amount, duration_days, terms):
         raise HiringError(
             "یک پیشنهاد قرارداد در انتظار پاسخ دارید. برای تغییر شرایط، اول آن را پس بگیرید."
         )
-    return Offer.objects.create(
+    offer = Offer.objects.create(
         proposal=proposal, amount=amount, duration_days=duration_days, terms=terms
     )
+    notifications.on_offer_sent(project, offer)
+    return offer
 
 
 def _lock_pending_offer(offer_id):
@@ -122,16 +134,18 @@ def _answer(offer, status):
 
 @transaction.atomic
 def withdraw_offer(offer_id):
-    _, _, offer = _lock_pending_offer(offer_id)
+    project, _, offer = _lock_pending_offer(offer_id)
     _answer(offer, Offer.Status.WITHDRAWN)
+    notifications.on_offer_withdrawn(project, offer)
     return offer
 
 
 @transaction.atomic
 def decline_offer(offer_id):
     """Only the offer is closed: the proposal stays pending, so talks can go on."""
-    _, _, offer = _lock_pending_offer(offer_id)
+    project, _, offer = _lock_pending_offer(offer_id)
     _answer(offer, Offer.Status.DECLINED)
+    notifications.on_offer_declined(project, offer)
     return offer
 
 
@@ -144,9 +158,17 @@ def accept_offer(offer_id):
          to in_progress, reject the other pending proposals and void their offers
       3. the contract is created (UNIQUE(project_id): at most one per project)
       4. the conversation exists, so the workspace continues the same history
+      5. the employer and the rejected freelancers are notified
     """
     project, proposal, offer = _lock_pending_offer(offer_id)
     _require_negotiable(project, proposal)
+
+    # read before the trigger rejects them
+    losing_freelancers = list(
+        Proposal.objects.filter(project=project, status=Proposal.Status.PENDING)
+        .exclude(pk=proposal.pk)
+        .values_list("freelancer_id", flat=True)
+    )
 
     _answer(offer, Offer.Status.ACCEPTED)
     proposal.status = Proposal.Status.ACCEPTED
@@ -160,4 +182,7 @@ def accept_offer(offer_id):
     Conversation.objects.get_or_create(
         project=project, freelancer_id=proposal.freelancer_id
     )
+    notifications.on_offer_accepted(project, offer)
+    for freelancer_id in losing_freelancers:
+        notifications.on_proposal_rejected(project, freelancer_id)
     return contract

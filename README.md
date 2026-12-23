@@ -37,6 +37,7 @@
 | بررسی پیشنهادها | `/projects/<id>/proposals/` | فقط مالک پروژه؛ فهرست منتخب، گفتگو، ارسال قرارداد یا رد پیشنهاد |
 | قرارداد پیشنهادی (Offer) | `/offers/<id>/` | فقط دو طرف؛ پذیرش یا رد توسط فریلنسر، پس‌گرفتن توسط کارفرما |
 | پیام‌ها | `/messages/` | همه‌ی گفتگوهای کاربر، قبل و بعد از قرارداد |
+| اعلان‌ها | `/notifications/` | رویدادهای مهم کاربر، با شمارنده‌ی خوانده‌نشده‌ها در نوار بالا |
 | پروفایل | `/profile/` | نام، عنوان حرفه‌ای، Bio، مکان و مهارت‌ها |
 
 ## قواعد کسب‌وکار (اعمال‌شده در Backend و دیتابیس)
@@ -72,8 +73,8 @@ cd freelance-marketplace
 # 1) دیتابیس
 createdb lab_freelance          # اگر قبلاً ساخته نشده است
 psql -d lab_freelance -v ON_ERROR_STOP=1 -f database/schema.sql
-psql -d lab_freelance -v ON_ERROR_STOP=1 -f database/migrations/002_users_last_login.sql
 psql -d lab_freelance -v ON_ERROR_STOP=1 -f database/seed.sql        # داده نمونه
+./database/apply_migrations.sh lab_freelance                          # 002 ... 009
 
 # 2) محیط مجازی و کتابخانه‌ها
 python3 -m venv .venv
@@ -84,6 +85,7 @@ pip install -r requirements.txt
 cd FreelanceMarketplace
 cp .env.example .env
 #   در فایل .env مقدارهای DJANGO_SECRET_KEY، DB_USER و DB_PASSWORD را پر کنید.
+#   روی سیستم توسعه DJANGO_DEBUG=1 بگذارید.
 #   ساخت کلید:  python -c "import secrets; print(secrets.token_urlsafe(50))"
 
 # 4) جدول‌های داخلی Django، حساب‌های آزمایشی و اجرا
@@ -97,7 +99,6 @@ python manage.py runserver
 نکته‌ها:
 - **ایمیل‌های توسعه** (مثل لینک بازیابی رمز) در **ترمینالی که `runserver` در آن اجرا شده** چاپ می‌شوند.
 - اگر دسترسی به PyPI ندارید: `pip install -i https://mirror-pypi.runflare.com/simple -r requirements.txt`
-- اگر `schema.sql` را دوباره اجرا کردید، فایل `002_users_last_login.sql` را هم دوباره اجرا کنید.
 - مدل‌های Django روی جدول‌های موجود دیتابیس سوار شده‌اند (`managed = False`)؛ `migrate` فقط جدول‌های داخلی Django را می‌سازد و به جدول‌های پروژه دست نمی‌زند.
 
 ## حساب‌های آزمایشی (فقط برای محیط توسعه)
@@ -134,6 +135,9 @@ python manage.py runserver
     ├── projects/                # پروژه، دسته‌بندی، مهارت
     ├── proposals/               # پیشنهادها
     ├── profiles/                # پروفایل کاربر
+    ├── workspace/               # فضای کاری، گفتگو و تحویل
+    ├── reviews/                 # امتیاز و نظر
+    ├── notifications/           # اعلان‌ها و اتوماسیون
     ├── templates/
     └── static/
 ```
@@ -203,7 +207,7 @@ stateDiagram-v2
 ```bash
 psql -d lab_freelance -f database/schema.sql
 psql -d lab_freelance -f database/seed.sql
-./database/apply_migrations.sh lab_freelance   # 002 ... 008 به ترتیب
+./database/apply_migrations.sh lab_freelance   # 002 ... 009 به ترتیب
 ./database/run_sql_tests.sh lab_freelance      # باید پنج بار "tests passed" نمایش دهد
 ```
 
@@ -265,7 +269,37 @@ stateDiagram-v2
 | حداکثر یک قرارداد برای هر پروژه | قفل ردیف پروژه در `accept_offer` | `UNIQUE (project_id)` |
 | قرارداد، Offer و گفتگوها حذف نمی‌شوند | — | تریگرهای `history_no_delete` |
 
-### اجرای تست‌ها
+## پروژه‌ی نهایی، مرحله‌ی ۲: اعلان‌ها و اتوماسیون
+
+هر اعلان در همان تراکنشِ رویداد ثبت می‌شود؛ اگر رویداد برگردد، اعلانی هم باقی نمی‌ماند.
+
+| رویداد | گیرنده |
+|---|---|
+| پیشنهاد جدید یا انصراف از پیشنهاد | کارفرما |
+| Offer جدید، پس گرفتن Offer، رد پیشنهاد | فریلنسر |
+| پذیرش یا رد Offer | کارفرما |
+| پیام جدید (برای هر گفتگو یک اعلان، تا وقتی خوانده شود) | طرف دیگر گفتگو |
+| تحویل کار | کارفرما |
+| درخواست اصلاح، تأیید نهایی | فریلنسر |
+| نظر جدید | طرف دیگر |
+| لغو پروژه توسط کارفرما | فریلنسرهایی که پیشنهاد فعال دارند |
+
+### اتوماسیون‌ها
+
+| کار | توضیح |
+|---|---|
+| ارسال ایمیل | ایمیل رویدادهای مهم از صف جدول `notifications` فرستاده می‌شود؛ در صورت خطا تا ۵ بار تلاش می‌شود |
+| یادآوری مهلت | ۳ روز و ۱ روز مانده به مهلت قرارداد، برای دو طرف |
+| گزارش هفتگی | آمار هفته‌ی کامل گذشته (شنبه تا جمعه) برای مدیرها |
+
+```bash
+python manage.py run_automations              # یک بار (مناسب cron)
+python manage.py run_automations --loop 60    # هر ۶۰ ثانیه، تا وقتی متوقف شود
+```
+
+اجرای دوباره چیزی را تکراری نمی‌سازد، چون `(user_id, dedupe_key)` در دیتابیس یکتاست. اگر `EMAIL_HOST` در `.env` خالی باشد، ایمیل‌ها به جای ارسال در ترمینال چاپ می‌شوند. برای ارسال واقعی، متغیرهای `EMAIL_*` و `SITE_URL` را پر کنید.
+
+## اجرای تست‌ها
 
 ```bash
 cd FreelanceMarketplace

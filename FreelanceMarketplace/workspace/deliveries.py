@@ -5,6 +5,7 @@ from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
 
+from notifications import services as notifications
 from projects.lifecycle import (
     DELIVERABLE_STATUSES,
     EMPLOYER,
@@ -59,6 +60,7 @@ def submit_delivery(project_id, freelancer, *, title, description, result_url, u
                 file_size=uploaded.size if uploaded else None,
             )
             transition_project(project.pk, Project.Status.SUBMITTED, FREELANCER)
+            notifications.on_delivery(project, delivery)
     except Exception:
         if stored_path:
             private_storage.delete(stored_path)
@@ -84,6 +86,7 @@ def approve_delivery(project_id, delivery_id):
         delivery.reviewed_at = timezone.now()
         delivery.save(update_fields=["status", "reviewed_at"])
         transition_project(project.pk, Project.Status.COMPLETED, EMPLOYER)
+        notifications.on_delivery_approved(project, delivery)
 
 
 def request_revision(project_id, delivery_id, employer, description):
@@ -97,3 +100,4 @@ def request_revision(project_id, delivery_id, employer, description):
             delivery=delivery, employer=employer, description=description
         )
         transition_project(project.pk, Project.Status.REQUESTED_REVISION, EMPLOYER)
+        notifications.on_revision_requested(project, delivery, description)
