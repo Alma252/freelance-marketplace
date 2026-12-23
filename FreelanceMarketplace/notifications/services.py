@@ -207,3 +207,27 @@ def on_invitation_declined(project, invitation):
         body=f"{invitation.freelancer.get_full_name()} دعوت را نپذیرفت.",
         url=reverse("proposals:review", args=[project.pk]),
     )
+
+
+# -------------------------------------------------------------------- escrow
+def on_escrow_unfunded(project, offer):
+    """The freelancer tried to accept, but the employer's wallet is too low."""
+    notify(
+        project.employer_id, K.PROJECT, f"موجودی کیف پول برای «{project.title}» کافی نیست",
+        body="فریلنسر می‌خواهد قرارداد را بپذیرد. کیف پول خود را شارژ کنید.",
+        url=reverse("wallet:detail"), email=True,
+    )
+
+
+def on_escrow_closed(project, escrow, freelancer_id):
+    amount = f"{escrow.amount:,.0f} تومان"
+    if escrow.status == "released":
+        notify(
+            freelancer_id, K.PROJECT, f"دستمزد «{project.title}» واریز شد",
+            body=f"{amount} به کیف پول شما اضافه شد.", url=reverse("wallet:detail"), email=True,
+        )
+    else:
+        notify(
+            project.employer_id, K.PROJECT, f"مبلغ امانت «{project.title}» برگشت",
+            body=f"{amount} به کیف پول شما برگشت.", url=reverse("wallet:detail"), email=True,
+        )

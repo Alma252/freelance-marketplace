@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load static humanize %}
+{% block title %}کیف پول{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/workspace.css' %}">{% endblock %}
+
+{% block content %}
+<div class="ws">
+  <header class="ws-card ws-head">
+    <div class="ws-head__top">
+      <div>
+        <h1>کیف پول</h1>
+        <p class="ws-hint">پرداخت‌ها آزمایشی‌اند: پول واقعی جابه‌جا نمی‌شود و اطلاعات بانکی گرفته نمی‌شود.</p>
+      </div>
+    </div>
+    <div class="wallet-totals">
+      <div><small>موجودی قابل استفاده</small><strong>{{ balance|floatformat:0|intcomma:False }}</strong> تومان</div>
+      <div><small>در امانتِ قراردادهای شما</small><strong>{{ held|floatformat:0|intcomma:False }}</strong> تومان</div>
+    </div>
+  </header>
+
+  <div class="wallet-forms">
+    <section class="ws-card">
+      <h2 class="ws-card__title">شارژ کیف پول</h2>
+      <form method="post" action="{% url 'wallet:deposit' %}" class="wallet-form">
+        {% csrf_token %}
+        <label for="deposit-amount">مبلغ (تومان)</label>
+        <input id="deposit-amount" type="number" name="amount" min="10000" max="1000000000" step="1" required inputmode="numeric">
+        <button type="submit" class="ws-btn ws-btn--primary">پرداخت آزمایشی</button>
+      </form>
+    </section>
+    <section class="ws-card">
+      <h2 class="ws-card__title">برداشت</h2>
+      <form method="post" action="{% url 'wallet:withdraw' %}" class="wallet-form">
+        {% csrf_token %}
+        <label for="withdraw-amount">مبلغ (تومان)</label>
+        <input id="withdraw-amount" type="number" name="amount" min="10000" max="1000000000" step="1" required inputmode="numeric">
+        <button type="submit" class="ws-btn">ثبت برداشت</button>
+      </form>
+    </section>
+  </div>
+
+  <section class="ws-card">
+    <h2 class="ws-card__title">تراکنش‌ها</h2>
+    {% for t in page %}
+      <div class="wallet-row">
+        <div>
+          <strong>{{ t.get_kind_display }}</strong>
+          <small>{{ t.created_at|date:"Y/m/d H:i" }}{% if t.contract %} · <a href="{% url 'workspace:detail' t.contract.project_id %}">{{ t.contract.project.title }}</a>{% endif %}</small>
+        </div>
+        <div class="wallet-row__money">
+          <span class="{% if t.amount > 0 %}is-in{% else %}is-out{% endif %}" dir="ltr">{% if t.amount > 0 %}+{% endif %}{{ t.amount|floatformat:0|intcomma:False }}</span>
+          <small>موجودی: {{ t.balance_after|floatformat:0|intcomma:False }}</small>
+        </div>
+      </div>
+    {% empty %}
+      <p class="ws-hint">هنوز تراکنشی ندارید.</p>
+    {% endfor %}
+  </section>
+
+  {% if page.paginator.num_pages > 1 %}
+    <nav class="ws-tabs" aria-label="صفحه‌بندی">
+      {% if page.has_previous %}<a class="ws-tab" href="?page={{ page.previous_page_number }}">قبلی</a>{% endif %}
+      <span class="ws-tab">صفحه {{ page.number }} از {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a class="ws-tab" href="?page={{ page.next_page_number }}">بعدی</a>{% endif %}
+    </nav>
+  {% endif %}
+</div>
+{% endblock %}

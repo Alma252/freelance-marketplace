@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from notifications import services as notifications
 from projects.models import Project
+from wallet import services as wallet
 from workspace.models import Conversation
 
 from .models import Contract, Offer, Proposal
@@ -22,6 +23,10 @@ from .models import Contract, Offer, Proposal
 
 class HiringError(Exception):
     """`str(e)` is a Persian message that is safe to show to the user."""
+
+
+class InsufficientFunds(HiringError):
+    pass
 
 
 def _lock(proposal_id):
@@ -107,6 +112,11 @@ def send_offer(proposal_id, *, amount, duration_days, terms):
         raise HiringError(
             "یک پیشنهاد قرارداد در انتظار پاسخ دارید. برای تغییر شرایط، اول آن را پس بگیرید."
         )
+    if wallet.uses_escrow(project) and amount > wallet.balance(project.employer):
+        raise InsufficientFunds(
+            "موجودی کیف پول شما کمتر از مبلغ قرارداد است. اول کیف پول را شارژ کنید؛ "
+            "این مبلغ هنگام پذیرش قرارداد در امانت می‌ماند."
+        )
     offer = Offer.objects.create(
         proposal=proposal, amount=amount, duration_days=duration_days, terms=terms
     )
@@ -149,19 +159,34 @@ def decline_offer(offer_id):
     return offer
 
 
-@transaction.atomic
 def accept_offer(offer_id):
+    """See `_sign`. If the employer cannot pay, nothing changes and they are told."""
+    try:
+        return _sign(offer_id)
+    except InsufficientFunds:
+        # outside the rolled-back transaction, so the notification is kept
+        offer = Offer.objects.select_related("proposal__project").get(pk=offer_id)
+        notifications.on_escrow_unfunded(offer.proposal.project, offer)
+        raise
+
+
+@transaction.atomic
+def _sign(offer_id):
     """
     The freelancer accepts -> the contract starts. All or nothing:
       1. the offer becomes accepted
       2. the proposal becomes accepted; the database triggers then move the project
          to in_progress, reject the other pending proposals and void their offers
       3. the contract is created (UNIQUE(project_id): at most one per project)
+         and, for a fixed price, the amount moves from the employer's wallet to escrow
       4. the conversation exists, so the workspace continues the same history
       5. the employer and the rejected freelancers are notified
     """
     project, proposal, offer = _lock_pending_offer(offer_id)
     _require_negotiable(project, proposal)
+    escrow = wallet.uses_escrow(project)
+    if escrow and offer.amount > wallet.locked_balance(project.employer):
+        raise InsufficientFunds("موجودی کیف پول کارفرما برای این قرارداد کافی نیست.")
 
     # read before the trigger rejects them
     losing_freelancers = list(
@@ -179,6 +204,8 @@ def accept_offer(offer_id):
         offer=offer,
         due_date=timezone.localdate() + timedelta(days=offer.duration_days),
     )
+    if escrow:
+        wallet.hold(contract)
     Conversation.objects.get_or_create(
         project=project, freelancer_id=proposal.freelancer_id
     )

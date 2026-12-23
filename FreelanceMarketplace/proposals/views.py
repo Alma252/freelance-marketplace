@@ -14,6 +14,7 @@ from assistant.services import proposal_initial
 from projects.models import Project
 from reviews.models import Review
 from accounts.ratelimit import rate_limit
+from wallet import services as wallet
 from workspace.models import Conversation
 
 from . import invitations, services
@@ -241,7 +242,12 @@ def offer_create(request, pk):
     return render(
         request,
         "proposals/offer_form.html",
-        {"form": form, "proposal": proposal, "project": project},
+        {
+            "form": form,
+            "proposal": proposal,
+            "project": project,
+            "wallet_balance": wallet.balance(request.user) if wallet.uses_escrow(project) else None,
+        },
     )
 
 
@@ -276,6 +282,7 @@ def offer_detail(request, pk):
             "project": proposal.project,
             "is_employer": proposal.project.employer_id == request.user.pk,
             "is_pending": offer.status == Offer.Status.PENDING,
+            "uses_escrow": wallet.uses_escrow(proposal.project),
             "conversation": conversation,
         },
     )

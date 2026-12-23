@@ -1,6 +1,6 @@
 """
 The whole path of the final presentation over real HTTP: project, proposal, chat,
-offer, contract, delivery, review, admin panel. It creates real rows, so use it only on
+offer, wallet and escrow, contract, delivery, review, admin panel. It creates real rows, so use it only on
 an installation with sample data (DEMO_DATA=1).
 
     pip install requests
@@ -79,6 +79,8 @@ free.send_form(f"/messages/{conv}/send/", {"body": "سلام، آماده‌ام
 check("message arrives", "سلام، آماده‌ام." in emp.get(f"{BASE}/messages/{conv}/").text)
 check("conversation is private", other.get(f"{BASE}/messages/{conv}/").status_code in (403, 404))
 
+r = emp.send_form("/wallet/deposit/", {"amount": "4400000"})
+check("employer charges the wallet", r.ok and "/wallet/" in r.url)
 r = emp.send_form(f"/proposals/{prop}/offer/",
                   {"amount": "4400000", "duration_days": "10", "terms": "دو مرحله تحویل"})
 offer = first(r"/offers/(\d+)/", r.url + r.text)
@@ -87,6 +89,7 @@ check("offer is notified", "/notifications/" in free.get(BASE + "/").text)
 r = free.send_form(f"/offers/{offer}/accept/")
 ws = f"/projects/{pid}/workspace/"
 check("contract opens the workspace", free.get(BASE + ws).status_code == 200)
+check("money is held in escrow", "در امانت" in free.get(BASE + ws).text)
 check("workspace is private", other.get(BASE + ws).status_code in (403, 404))
 early = emp.send_form(ws + "review/", {"rating": "5", "comment": "زود"})
 check("review before completion is refused", "زود" not in emp.get(BASE + ws).text)
@@ -100,6 +103,7 @@ got = emp.get(f"{BASE}{ws}deliveries/{did}/file/")
 check("employer downloads the file", got.content == b"final result")
 check("file is private", other.get(f"{BASE}{ws}deliveries/{did}/file/").status_code in (403, 404))
 emp.send_form(f"{ws}deliveries/{did}/approve/")
+check("freelancer is paid", "پرداخت‌شده به فریلنسر" in free.get(BASE + ws).text)
 emp.send_form(ws + "review/", {"rating": "5", "comment": "همکاری عالی"})
 check("review after completion", "همکاری عالی" in emp.get(BASE + ws).text)
 

@@ -35,6 +35,10 @@
         <p class="ws-prose">{{ offer.terms|linebreaksbr }}</p>
       </div>
 
+      {% if is_pending and uses_escrow %}
+        <p class="ws-hint">پرداخت امن: با پذیرش، مبلغ از کیف پول کارفرما در امانت می‌ماند و بعد از تأیید تحویل به فریلنسر پرداخت می‌شود.</p>
+      {% endif %}
+
       {% if is_pending %}
         <div class="ws-actions">
           {% if is_employer %}

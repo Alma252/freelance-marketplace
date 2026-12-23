@@ -25,6 +25,9 @@
           </div>
         {% endfor %}
         <p class="ws-hint">بعد از ارسال، شرایط قابل ویرایش نیست. تا وقتی فریلنسر پاسخ نداده می‌توانید قرارداد را پس بگیرید و یکی دیگر بفرستید.</p>
+        {% if wallet_balance is not None %}
+          <p class="ws-hint">پرداخت امن: موجودی <a href="{% url 'wallet:detail' %}">کیف پول</a> شما {{ wallet_balance|floatformat:0|intcomma:False }} تومان است. وقتی فریلنسر بپذیرد، مبلغ قرارداد در امانت می‌ماند و با تأیید تحویل به او می‌رسد.</p>
+        {% endif %}
         <div class="ws-form__actions">
           <button type="submit" class="ws-btn ws-btn--primary">ارسال قرارداد</button>
           <a class="ws-btn" href="{% url 'proposals:review' project.pk %}">انصراف</a>
