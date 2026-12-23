@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}زمان‌بندی مصاحبه{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/workspace.css' %}">{% endblock %}
+
+{% block content %}
+<div class="ws">
+  <nav class="ws-crumbs" aria-label="مسیر">
+    <a href="{% url 'proposals:review' project.pk %}">پیشنهادهای دریافتی</a>
+    <span aria-hidden="true">‹</span>
+    <span>زمان‌بندی مصاحبه</span>
+  </nav>
+
+  <section class="ws-card interview-form">
+    <h1>مصاحبه با {{ proposal.freelancer.get_full_name }}</h1>
+    <p class="ws-hint">پروژه‌ی «{{ project.title }}». فریلنسر یکی از زمان‌ها را انتخاب می‌کند. زمان‌ها به وقت ایران هستند.</p>
+
+    <form method="post" class="ws-form">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {{ field.errors }}
+      {% endfor %}
+      <div class="ws-actions">
+        <button type="submit" class="ws-btn ws-btn--primary">ارسال درخواست</button>
+        <a class="ws-btn" href="{% url 'proposals:review' project.pk %}">انصراف</a>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

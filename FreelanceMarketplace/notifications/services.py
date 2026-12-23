@@ -267,3 +267,40 @@ def on_milestone_approved(project, milestone, freelancer_id):
         body=f"پروژه‌ی «{project.title}»، مبلغ مرحله: {milestone.amount:,.0f} تومان",
         url=_workspace_url(project), email=True,
     )
+
+
+# ---------------------------------------------------------------- interviews
+def _interviews_url():
+    return reverse("interviews:list")
+
+
+def on_interview_proposed(project, proposal):
+    notify(
+        proposal.freelancer_id, K.INTERVIEW, f"درخواست مصاحبه برای «{project.title}»",
+        body="کارفرما چند زمان پیشنهاد داده است. یکی را انتخاب کنید.",
+        url=_interviews_url(), email=True,
+    )
+
+
+def on_interview_scheduled(project, proposal, interview):
+    when = timezone.localtime(interview.starts_at)
+    notify(
+        project.employer_id, K.INTERVIEW, f"زمان مصاحبه‌ی «{project.title}» تعیین شد",
+        body=f"{proposal.freelancer.get_full_name()}، {when:%Y/%m/%d} ساعت {when:%H:%M}",
+        url=_interviews_url(), email=True,
+    )
+
+
+def on_interview_declined(project, proposal):
+    notify(
+        project.employer_id, K.INTERVIEW, f"درخواست مصاحبه‌ی «{project.title}» رد شد",
+        body=f"{proposal.freelancer.get_full_name()} هیچ‌کدام از زمان‌ها را نپذیرفت.",
+        url=_interviews_url(), email=True,
+    )
+
+
+def on_interview_cancelled(project, user_id):
+    notify(
+        user_id, K.INTERVIEW, f"مصاحبه‌ی «{project.title}» لغو شد",
+        url=_interviews_url(), email=True,
+    )

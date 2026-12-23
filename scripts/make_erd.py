@@ -24,7 +24,7 @@ GROUPS = {
         "projects", "project_categories", "project_skills", "categories", "proposals",
         "offers", "milestones", "contracts",
         "wallets", "wallet_transactions", "escrows", "disputes",
-        "saved_projects", "invitations"]),
+        "saved_projects", "invitations", "interviews", "interview_slots"]),
     "Workspace": ("#fff4df", [
         "conversations", "messages", "deliveries", "revision_requests", "reviews"]),
     "Platform": ("#f6ebf8", [

@@ -4,6 +4,7 @@ Automation workflows. `manage.py run_automations` runs them once, or in a loop.
   1. send_pending_emails : e-mails for the queued notifications, with retries
   2. remind_deadlines    : reminds both sides before a contract is due
   3. send_weekly_report  : last week's activity, for every active admin
+  4. remind_interviews   : reminds both sides a day before an interview
 
 Running them more often than needed is harmless: UNIQUE(user_id, dedupe_key) makes
 sure that a reminder or a report is created only once, also with parallel workers.
@@ -18,6 +19,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import Admin, User
+from interviews.models import Interview
 from projects.models import Project
 from proposals.models import Contract, Proposal
 
@@ -122,6 +124,33 @@ def remind_deadlines(today=None):
     return _create_once(rows)
 
 
+def remind_interviews(now=None):
+    now = now or timezone.now()
+    interviews = Interview.objects.filter(
+        status=Interview.Status.SCHEDULED,
+        starts_at__gt=now,
+        starts_at__lte=now + timedelta(days=1),
+    ).select_related("proposal__project")
+
+    rows = []
+    for interview in interviews:
+        project = interview.proposal.project
+        when = timezone.localtime(interview.starts_at)
+        for user_id in (project.employer_id, interview.proposal.freelancer_id):
+            rows.append(
+                Notification(
+                    user_id=user_id,
+                    kind=Notification.Kind.INTERVIEW,
+                    title=f"یادآوری مصاحبه: {project.title}"[:200],
+                    body=f"{when:%Y/%m/%d} ساعت {when:%H:%M}، روش گفتگو: {interview.location}",
+                    url=reverse("interviews:list"),
+                    dedupe_key=f"interview:{interview.pk}",
+                    email_status=Notification.EmailStatus.PENDING,
+                )
+            )
+    return _create_once(rows)
+
+
 # ------------------------------------------------------------------ 3. report
 def weekly_figures(start, end):
     """Activity in [start, end) (aware datetimes)."""
@@ -175,6 +204,7 @@ def run_all():
     result = {}
     for name, job in (
         ("reminders", remind_deadlines),
+        ("interviews", remind_interviews),
         ("reports", send_weekly_report),
         ("emails", send_pending_emails),
     ):
