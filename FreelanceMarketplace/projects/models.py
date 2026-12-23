@@ -87,3 +87,18 @@ class Project(models.Model):
 
     def __str__(self):
         return self.title
+
+class SavedProject(models.Model):
+    """A project that a user put aside (private to that user)."""
+
+    id = models.BigAutoField(primary_key=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="saved_projects"
+    )
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="saves")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        managed = False
+        db_table = "saved_projects"
+        ordering = ["-created_at", "-id"]

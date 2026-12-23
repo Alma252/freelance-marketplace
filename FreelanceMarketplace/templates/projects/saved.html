@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load static humanize %}
+{% block title %}پروژه‌های ذخیره‌شده{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/workspace.css' %}">{% endblock %}
+
+{% block content %}
+<div class="ws">
+  <header class="ws-card ws-head">
+    <div class="ws-head__top">
+      <div>
+        <h1>پروژه‌های ذخیره‌شده</h1>
+        <p class="ws-hint">این فهرست فقط برای شماست.</p>
+      </div>
+      <a class="ws-btn" href="{% url 'projects:list' %}">یافتن پروژه</a>
+    </div>
+  </header>
+
+  <div class="ws-stack">
+    {% for item in page %}
+      <article class="ws-card saved-item">
+        <div>
+          {% if item.available %}
+            <h2><a href="{% url 'projects:detail' item.project_id %}">{{ item.project.title }}</a></h2>
+            <p>{{ item.project.description|truncatechars:160 }}</p>
+            <small>{{ item.project.budget|floatformat:0|intcomma:False }} تومان، {{ item.project.get_pricing_type_display }}</small>
+          {% else %}
+            <h2>{{ item.project.title }}</h2>
+            <small>این پروژه دیگر پیشنهاد نمی‌پذیرد.</small>
+          {% endif %}
+        </div>
+        {% include "projects/_save_button.html" with project=item.project saved=True %}
+      </article>
+    {% empty %}
+      <div class="ws-card"><p class="ws-hint">هنوز پروژه‌ای ذخیره نکرده‌اید. در فهرست پروژه‌ها دکمه‌ی «ذخیره» را بزنید.</p></div>
+    {% endfor %}
+  </div>
+
+  {% if page.paginator.num_pages > 1 %}
+    <nav class="ws-tabs" aria-label="صفحه‌بندی">
+      {% if page.has_previous %}<a class="ws-tab" href="?page={{ page.previous_page_number }}">قبلی</a>{% endif %}
+      <span class="ws-tab">صفحه {{ page.number }} از {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a class="ws-tab" href="?page={{ page.next_page_number }}">بعدی</a>{% endif %}
+    </nav>
+  {% endif %}
+</div>
+{% endblock %}

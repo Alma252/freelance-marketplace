@@ -50,6 +50,8 @@
           {% endfor %}
         </div>
 
+        {% if not user_is_admin and p.employer_id != user.pk %}{% include "projects/_save_button.html" with project=p saved=p.is_saved %}{% endif %}
+
         <time class="pcard-date" datetime="{{ p.created_at|date:'Y-m-d' }}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
           {{ p.created_at|date:"Y/m/d" }}

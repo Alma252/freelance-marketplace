@@ -7,6 +7,7 @@ from django.db.models import Count, Exists, OuterRef, Q
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from decimal import Decimal, InvalidOperation
 
@@ -17,7 +18,7 @@ from proposals.models import Proposal
 from .access import get_visible_project
 from .forms import ProjectForm
 from .lifecycle import EMPLOYER, LifecycleError, transition_project
-from .models import Category, Project
+from .models import Category, Project, SavedProject
 
 SORTS = {
     "newest": "-created_at",
@@ -98,6 +99,9 @@ def _filtered_projects(request):
 @login_required
 def project_list(request):
     projects, filters = _filtered_projects(request)
+    projects = projects.annotate(
+        is_saved=Exists(SavedProject.objects.filter(user=request.user, project=OuterRef("pk")))
+    )
     page = Paginator(projects, 10).get_page(request.GET.get("page"))
 
     # حفظ تمام فیلترها در لینک‌های صفحه‌بندی
@@ -187,6 +191,7 @@ def project_detail(request, pk):
             "existing_proposal": existing,
             "user_is_admin": is_admin(request.user),
             "can_open_workspace": can_open_workspace,
+            "is_saved": SavedProject.objects.filter(user=request.user, project=project).exists(),
         },
     )
 
@@ -330,3 +335,43 @@ def project_cancel(request, pk):
     else:
         messages.success(request, "پروژه لغو شد.")
     return redirect("projects:mine")
+
+# ------------------------------------------------------------- saved projects
+@login_required
+@require_POST
+def project_save(request, pk):
+    if is_admin(request.user):
+        raise PermissionDenied("مدیر پروژه ذخیره نمی‌کند.")
+    saved = request.POST.get("saved") == "1"
+    if saved:
+        project = get_object_or_404(
+            Project.objects.public().exclude(employer=request.user), pk=pk
+        )
+        SavedProject.objects.get_or_create(user=request.user, project=project)
+    else:
+        SavedProject.objects.filter(user=request.user, project_id=pk).delete()
+
+    if request.headers.get("X-Requested-With") == "fetch":
+        return JsonResponse({"saved": saved})
+    messages.success(request, "پروژه ذخیره شد." if saved else "پروژه از ذخیره‌ها حذف شد.")
+    back = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(
+        back, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return redirect(back)
+    return redirect("projects:saved")
+
+
+@login_required
+def saved_list(request):
+    if is_admin(request.user):
+        raise PermissionDenied("مدیر پروژه ذخیره نمی‌کند.")
+    items = (
+        SavedProject.objects.filter(user=request.user).select_related("project__employer")
+    )
+    page = Paginator(items, 10).get_page(request.GET.get("page"))
+    for item in page:
+        # a closed project stays in the list, but only with its title
+        project = item.project
+        item.available = project.status == Project.Status.OPEN and project.employer.is_active
+    return render(request, "projects/saved.html", {"page": page})

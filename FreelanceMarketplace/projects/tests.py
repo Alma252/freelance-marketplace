@@ -1,8 +1,9 @@
+from django.db import IntegrityError, transaction
 from django.urls import reverse
 
 from FreelanceMarketplace.testing import MarketplaceTestCase
 
-from .models import Category, Project, Skill
+from .models import Category, Project, SavedProject, Skill
 
 
 class ProjectTests(MarketplaceTestCase):
@@ -73,3 +74,47 @@ class ProjectTests(MarketplaceTestCase):
     def test_admin_cannot_create_a_project(self):
         self.client.force_login(self.admin)
         self.assertEqual(self.client.get(reverse("projects:create")).status_code, 403)
+
+
+class SavedProjectTests(MarketplaceTestCase):
+    def save(self, user, project, saved="1", **extra):
+        self.client.force_login(user)
+        return self.client.post(
+            reverse("projects:save", args=[project.pk]), {"saved": saved}, **extra
+        )
+
+    def test_save_twice_and_remove(self):
+        for _ in range(2):
+            response = self.save(self.stranger, self.project, headers={"X-Requested-With": "fetch"})
+            self.assertEqual(response.json(), {"saved": True})
+        self.assertEqual(SavedProject.objects.filter(user=self.stranger).count(), 1)
+        self.assertContains(self.client.get(reverse("projects:saved")), self.project.title)
+        self.assertContains(self.client.get(reverse("projects:list")), "★ ذخیره شد")
+        self.save(self.stranger, self.project, saved="0")
+        self.assertFalse(SavedProject.objects.exists())
+
+    def test_own_hidden_and_admin_are_refused(self):
+        draft = self.make_project(self.employer, status=Project.Status.DRAFT)
+        self.assertEqual(self.save(self.employer, self.project).status_code, 404)
+        self.assertEqual(self.save(self.stranger, draft).status_code, 404)
+        self.assertEqual(self.save(self.admin, self.project).status_code, 403)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            SavedProject.objects.create(user=self.employer, project=self.project)
+
+    def test_the_list_is_private_and_hides_closed_projects(self):
+        self.project.description = "Details of the work"
+        self.project.save()
+        self.save(self.stranger, self.project)
+        self.client.force_login(self.sara)
+        self.assertNotContains(self.client.get(reverse("projects:saved")), self.project.title)
+        self.sign_contract()
+        self.client.force_login(self.stranger)
+        page = self.client.get(reverse("projects:saved"))
+        self.assertContains(page, "دیگر پیشنهاد نمی‌پذیرد")
+        self.assertNotContains(page, "Details of the work")
+
+    def test_return_address_stays_on_this_site(self):
+        self.client.force_login(self.stranger)
+        url = reverse("projects:save", args=[self.project.pk])
+        response = self.client.post(url, {"saved": "1", "next": "https://evil.example/"})
+        self.assertRedirects(response, reverse("projects:saved"))
