@@ -41,6 +41,8 @@ from .services import party_projects, unread_by_project, user_conversations
 from .storage import private_storage
 from proposals.models import Contract, Offer, Proposal
 from reviews.services import review_context
+from wallet import services as wallet
+from wallet.models import Escrow
 
 
 def _workspace_conversation(ws):
@@ -78,7 +80,10 @@ def workspace_detail(request, project_id):
             "employer": ws.employer,
             "freelancer": ws.freelancer,
             "proposal": ws.proposal,
-            "can_cancel": Project.Status.CANCELLED in targets,
+            "can_cancel": (
+                Project.Status.CANCELLED in targets and not wallet.cancel_blocked(project)
+            ),
+            "escrow": Escrow.objects.filter(contract__project=project).first(),
             "contract": contract,
             **chat_context(conversation, user, request.GET.get("page")),
             "chat_with": ws.other_party,
@@ -304,3 +309,18 @@ def workspace_list(request):
         p.unread = unread.get(p.pk, 0)
         p.is_employer = p.employer_id == request.user.pk
     return render(request, "workspace/workspace_list.html", {"projects": projects})
+
+
+# -------------------------------------------------------------------- escrow
+@require_POST
+@workspace_access_required(roles={FREELANCER})
+def escrow_give_back(request, project_id):
+    try:
+        wallet.give_back(project_id, request.user.pk)
+    except wallet.WalletError as e:
+        messages.error(request, str(e))
+    except DatabaseError:
+        messages.error(request, "بازگرداندن مبلغ ناموفق بود. دوباره تلاش کنید.")
+    else:
+        messages.success(request, "مبلغ امانت به کارفرما برگشت.")
+    return redirect("workspace:detail", project_id=project_id)

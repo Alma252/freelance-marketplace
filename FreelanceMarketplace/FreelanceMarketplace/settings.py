@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     "reports",
     "panel",
     "assistant",
+    "wallet",
 ]
 
 MIDDLEWARE = [

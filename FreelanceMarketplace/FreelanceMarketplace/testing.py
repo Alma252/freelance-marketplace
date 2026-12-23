@@ -8,6 +8,7 @@ from accounts.models import Admin, User
 from projects.models import Project
 from proposals import services
 from proposals.models import Proposal
+from wallet import services as wallet
 
 _seq = count(1)
 
@@ -23,6 +24,7 @@ class MarketplaceTestCase(TestCase):
         cls.stranger = cls.make_user("Stranger")
         cls.admin = cls.make_user("Admin")
         Admin.objects.create(user=cls.admin, granted_at=timezone.now())
+        wallet.deposit(cls.employer, 100_000)  # contracts need money for the escrow
         cls.project = cls.make_project(cls.employer)
         cls.sara_proposal = cls.make_proposal(cls.project, cls.sara)
         cls.reza_proposal = cls.make_proposal(cls.project, cls.reza)

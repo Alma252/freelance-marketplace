@@ -67,3 +67,16 @@
 .pf-invite select, .pf-invite textarea { width: 100%; padding: 9px 12px; border: 1px solid #d5dde5; border-radius: 10px; font: inherit; background: #fff; }
 .pf-invite button { padding: 8px 20px; border: 0; border-radius: 10px; background: #16834e; color: #fff; font: inherit; cursor: pointer; }
 .pf-invite ul { margin: 0 0 12px; padding: 0; list-style: none; font-size: .88rem; }
+.wallet-totals { display: flex; flex-wrap: wrap; gap: 32px; margin-top: 16px; }
+.wallet-totals small { display: block; color: #6b7785; }
+.wallet-totals strong { font-size: 1.6rem; color: #16834e; }
+.wallet-forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.wallet-form { display: grid; gap: 8px; justify-items: start; }
+.wallet-form input { width: 100%; padding: 9px 12px; border: 1px solid #d5dde5; border-radius: 10px; font: inherit; }
+.wallet-row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #eef1f4; }
+.wallet-row small { display: block; color: #6b7785; }
+.wallet-row__money { text-align: left; white-space: nowrap; }
+.wallet-row__money .is-in { color: #16834e; font-weight: 700; }
+.wallet-row__money .is-out { color: #c0392b; font-weight: 700; }
+.escrow-card { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+.escrow-card form { margin: 0; }

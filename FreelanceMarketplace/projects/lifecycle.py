@@ -9,6 +9,7 @@ every status change goes through `transition_project`.
 from django.db import transaction
 
 from notifications import services as notifications
+from wallet import services as wallet
 
 from .models import Project
 
@@ -100,10 +101,17 @@ def transition_project(project_id, new_status, role):
             if cancelled
             else []
         )
+        if cancelled and wallet.cancel_blocked(project):
+            raise IllegalTransition(
+                "کار تحویل شده و مبلغ قرارداد در امانت است، پس لغو یک‌طرفه ممکن نیست."
+            )
+        closing = new_status in FINAL_STATUSES
+        held = wallet.held_escrow(project) if closing else None
         project.status = new_status
         project.save(update_fields=["status"])
         if cancelled:
             notifications.on_project_cancelled(project, freelancer_ids)
             if role == ADMIN:
                 notifications.on_project_removed_by_admin(project)
+        wallet.project_closed(project, held)
         return project

@@ -71,6 +71,25 @@
     </div>
   {% endif %}
 
+  {% if escrow %}
+    <section class="ws-card escrow-card">
+      <div>
+        <strong>پرداخت امن: {{ escrow.amount|floatformat:0|intcomma:False }} تومان</strong>
+        <span class="ws-chip">{{ escrow.get_status_display }}</span>
+        {% if escrow.status == "held" %}
+          <p class="ws-hint">با تأیید تحویل، این مبلغ به فریلنسر پرداخت می‌شود.</p>
+        {% endif %}
+      </div>
+      {% if escrow.status == "held" and ws.role == "freelancer" %}
+        <form method="post" action="{% url 'workspace:give_back' project.pk %}"
+              onsubmit="return confirm('مبلغ به کارفرما برگردد؟ بعد از آن دستمزد این پروژه تضمین نمی‌شود.');">
+          {% csrf_token %}
+          <button type="submit" class="ws-btn ws-btn--danger">بازگرداندن مبلغ به کارفرما</button>
+        </form>
+      {% endif %}
+    </section>
+  {% endif %}
+
   <div class="ws-grid">
     {# ================================================== main column #}
     <div>
