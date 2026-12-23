@@ -77,6 +77,15 @@ def job_stats(user):
     }
 
 
+def completed_projects(user, limit=6):
+    """The latest projects this user finished as a freelancer."""
+    return Project.objects.filter(
+        status=Project.Status.COMPLETED,
+        proposals__freelancer=user,
+        proposals__status=Proposal.Status.ACCEPTED,
+    ).prefetch_related("skills").order_by("-updated_at")[:limit]
+
+
 def profile_rating(user):
     s = rating_summary(user)
     avg = float(s["average"]) if s["average"] is not None else None

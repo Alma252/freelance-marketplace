@@ -1,3 +1,89 @@
-from django.test import TestCase
+from django.urls import reverse
 
-# Create your tests here.
+from FreelanceMarketplace.testing import MarketplaceTestCase
+from accounts.models import User
+from projects.models import Skill
+from reviews.services import submit_review
+from workspace.deliveries import approve_delivery, submit_delivery
+
+from .models import Profile
+from .search import search
+
+
+class FreelancerSearchTests(MarketplaceTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.python, cls.react = (Skill.objects.create(name=n) for n in ("Python", "React"))
+        cls.sara_profile = cls.make_profile(
+            cls.sara, cls.python, cls.react, professional_title="Backend developer", hourly_rate=300
+        )
+        cls.reza_profile = cls.make_profile(
+            cls.reza, cls.python, availability="limited", hourly_rate=100
+        )
+
+    @staticmethod
+    def make_profile(user, *skills, **fields):
+        profile = Profile.objects.create(user=user, **fields)
+        profile.skills.set(skills)
+        return profile
+
+    def finish_project(self, rating):
+        self.sign_contract()
+        delivery = submit_delivery(
+            self.project.pk, self.sara, title="Work", description="Done",
+            result_url="https://example.com", uploaded=None,
+        )
+        approve_delivery(self.project.pk, delivery.pk)
+        submit_review(self.project.pk, self.employer, self.sara, rating, "Good")
+
+    def test_all_chosen_skills_are_required(self):
+        self.assertEqual(set(search(skill_ids=[self.python.pk])), {self.sara_profile, self.reza_profile})
+        self.assertEqual(
+            list(search(skill_ids=[self.python.pk, self.react.pk])), [self.sara_profile]
+        )
+
+    def test_text_availability_and_rate(self):
+        self.assertEqual(list(search(q="sara backend")), [self.sara_profile])
+        self.assertEqual(list(search(availability="limited")), [self.reza_profile])
+        self.assertEqual(list(search(max_rate=100)), [self.reza_profile])
+
+    def test_rating_and_completed_projects(self):
+        self.finish_project(rating=4)
+        first = search()[0]
+        self.assertEqual(
+            (first, first.rating, first.review_count, first.completed), (self.sara_profile, 4, 1, 1)
+        )
+        # two skills and one review must not be counted twice
+        self.assertEqual(len(search()), 2)
+
+    def test_blocked_and_empty_profiles_are_hidden(self):
+        self.make_profile(self.stranger)
+        User.objects.filter(pk=self.sara.pk).update(status=User.STATUS_BLOCKED)
+        self.assertEqual(list(search()), [self.reza_profile])
+
+    def test_page_ignores_invalid_filters(self):
+        url = reverse("profiles:freelancers")
+        self.client.force_login(self.employer)
+        response = self.client.get(
+            url, {"skills": "x", "max_rate": "-5", "sort": "bad", "availability": "bad", "page": "z"}
+        )
+        self.assertEqual(len(response.context["page"].object_list), 2)
+        self.assertEqual(len(self.client.get(url, {"skills": self.react.pk}).context["page"].object_list), 1)
+
+    def test_login_is_required(self):
+        self.assertEqual(self.client.get(reverse("profiles:freelancers")).status_code, 302)
+
+    def test_public_profile_shows_completed_projects(self):
+        self.finish_project(rating=5)
+        self.client.force_login(self.stranger)
+        response = self.client.get(reverse("profiles:public", args=[self.sara.pk]))
+        self.assertEqual(list(response.context["completed"]), [self.project])
+        self.assertContains(response, self.project.title)
+
+    def test_admin_and_blocked_users_have_no_public_profile(self):
+        User.objects.filter(pk=self.reza.pk).update(status=User.STATUS_BLOCKED)
+        self.client.force_login(self.sara)
+        for user in (self.admin, self.reza):
+            response = self.client.get(reverse("profiles:public", args=[user.pk]))
+            self.assertEqual(response.status_code, 404)

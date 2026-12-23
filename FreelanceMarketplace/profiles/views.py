@@ -10,13 +10,16 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from accounts.models import is_admin
+from projects.models import Skill
 from reviews.services import received_reviews
 from workspace.storage import private_storage
 
-from .forms import ProfileForm
+from .forms import FreelancerSearchForm, ProfileForm
 from .items import KINDS
 from .models import PortfolioItem, Profile
+from .search import SORTS, search
 from .services import (
+    completed_projects,
     completion,
     delete_image,
     job_stats,
@@ -199,6 +202,37 @@ def item_delete(request, kind, pk):
     return redirect(_editor_url(k.key))
 
 
+# --------------------------------------------------------------- freelancers
+@login_required
+def freelancer_list(request):
+    form = FreelancerSearchForm(request.GET)
+    form.is_valid()
+    d = form.cleaned_data
+    chosen = list(d.get("skills") or [])
+    params = {
+        "q": d.get("q", ""),
+        "availability": d.get("availability", ""),
+        "max_rate": d.get("max_rate"),
+        "sort": d.get("sort") or "rating",
+    }
+    found = search(skill_ids=[s.pk for s in chosen], **params)
+    querystring = request.GET.copy()
+    querystring.pop("page", None)
+    return render(
+        request,
+        "profiles/freelancer_list.html",
+        {
+            "page": Paginator(found, 12).get_page(request.GET.get("page")),
+            "skills": Skill.objects.all(),
+            "chosen_ids": {s.pk for s in chosen},
+            "availabilities": Profile.Availability.choices,
+            "sorts": [(key, value[0]) for key, value in SORTS.items()],
+            "querystring": querystring.urlencode(),
+            **params,
+        },
+    )
+
+
 # ------------------------------------------------------------ public profile
 @login_required
 def profile_public(request, user_id):
@@ -218,6 +252,7 @@ def profile_public(request, user_id):
             "sections": sections_for(profile),
             "rating": profile_rating(target),
             "stats": job_stats(target),
+            "completed": completed_projects(target),
             "page": page,
             "is_me": target.pk == request.user.pk,
         },

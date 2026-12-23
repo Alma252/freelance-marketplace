@@ -2,7 +2,7 @@
 .ws .ap-title { font-size: 1.45rem; margin-bottom: 12px; }
 .ws .ap-heading { font-size: 1.05rem; margin: 26px 0 12px; }
 .ws .ap-name { font-size: 1.15rem; }
-.ap-count { margin: 14px 0 8px; }
+.ws .ap-count { margin: 14px 0 8px; }
 .ap-pager { justify-content: center; margin-top: 16px; }
 .ap-switch { margin-bottom: 16px; }
 .ap-dl { margin-top: 18px; }
@@ -50,3 +50,21 @@
 .ap-item__name input[type="text"] { flex: 1; min-width: 0; padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fafbfc; color: inherit; font: inherit; }
 .ap-history { display: grid; gap: 14px; font-size: .9rem; }
 .ap-history p { margin: 4px 0; overflow-wrap: anywhere; }
+
+/* freelancer search */
+.fl-skills { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.fl-skills legend { margin-bottom: 8px; font-weight: 600; }
+.fl-skills legend small { font-weight: 400; }
+.fl-skill { cursor: pointer; }
+.fl-skill input { position: absolute; opacity: 0; }
+.fl-skill span { display: inline-block; padding: 5px 14px; border: 1px solid var(--line); border-radius: 999px; background: #fafbfc; font-size: .88rem; }
+.fl-skill input:checked + span { border-color: var(--accent); background: var(--accent-s); color: var(--accent-d); font-weight: 600; }
+.fl-skill input:focus-visible + span { outline: 2px solid var(--accent); }
+.fl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+.fl-grid > .ws-empty { grid-column: 1 / -1; }
+.fl-card { display: flex; flex-direction: column; gap: 14px; }
+.fl-tags { margin-top: 0; }
+.fl-star { color: #f5a623; }
+.fl-foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); }
+.fl-pill--available { background: var(--accent-s); color: var(--accent-d); }
+.fl-pill--limited { background: var(--warn-s); color: var(--warn); }

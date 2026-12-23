@@ -9,6 +9,7 @@ from projects.models import Skill
 
 from .images import clean_uploaded_image
 from .models import MONTHS, Certificate, Education, PortfolioItem, Profile, WorkExperience
+from .search import SORTS
 
 MONTH_CHOICES = [(i + 1, name) for i, name in enumerate(MONTHS)]
 MIN_YEAR, MAX_YEAR = 1950, 2100
@@ -261,3 +262,13 @@ class CertificateForm(forms.ModelForm):
         if issued and expires and expires < issued:
             self.add_error("expires_date", "تاریخ انقضا نمی‌تواند قبل از تاریخ صدور باشد.")
         return data
+
+
+class FreelancerSearchForm(forms.Form):
+    """Every field is optional; an invalid value is ignored instead of failing the page."""
+
+    q = forms.CharField(required=False)
+    skills = forms.ModelMultipleChoiceField(Skill.objects.all(), required=False)
+    availability = forms.ChoiceField(choices=Profile.Availability.choices, required=False)
+    max_rate = forms.DecimalField(required=False, min_value=0, max_digits=12)
+    sort = forms.ChoiceField(choices=[(k, v[0]) for k, v in SORTS.items()], required=False)
