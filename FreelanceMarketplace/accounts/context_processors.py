@@ -4,7 +4,8 @@ from .models import is_admin
 
 
 def role(request):
-    if not is_admin(request.user):
+    # no `user` when a request is refused before the authentication middleware (error 400)
+    if not is_admin(getattr(request, "user", None)):
         return {"user_is_admin": False}
     return {
         "user_is_admin": True,

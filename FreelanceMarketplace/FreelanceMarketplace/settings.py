@@ -21,7 +21,25 @@ if not SECRET_KEY:
     )
 
 DEBUG = os.getenv("DJANGO_DEBUG", "0") == "1"
-ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
+
+
+def env_list(name):
+    return [item.strip() for item in os.getenv(name, "").split(",") if item.strip()]
+
+
+# localhost is always allowed: the health check inside the container uses it
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", *env_list("ALLOWED_HOSTS")]
+CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")  # e.g. https://market.example.com
+
+# Set to 1 ONLY behind a reverse proxy that terminates HTTPS and sets the headers
+# X-Forwarded-Proto and X-Forwarded-For itself; otherwise visitors could forge them.
+BEHIND_HTTPS_PROXY = os.getenv("BEHIND_HTTPS_PROXY", "0") == "1"
+if BEHIND_HTTPS_PROXY:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SECURE_REDIRECT_EXEMPT = [r"^health/$"]
+    SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
 
 # --- Applications ------------------------------------------------------------
 INSTALLED_APPS = [
@@ -46,6 +64,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # static files without a second server
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -85,8 +104,20 @@ DATABASES = {
         "PASSWORD": os.getenv("DB_PASSWORD", ""),
         "HOST": os.getenv("DB_HOST", "localhost"),
         "PORT": os.getenv("DB_PORT", "5432"),
+        "CONN_MAX_AGE": 60,
+        "CONN_HEALTH_CHECKS": True,
     }
 }
+
+# In production several processes run side by side. The rate limiter counts in the
+# cache, so the cache must be shared: a table (made by `setup_database`).
+if not DEBUG:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+            "LOCATION": "django_cache",
+        }
+    }
 
 # the tables are created by the SQL scripts in database/, also for the test database
 TEST_RUNNER = "FreelanceMarketplace.test_runner.SQLSchemaRunner"
@@ -108,7 +139,6 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 LOGIN_URL = "accounts:login"
-LOGIN_REDIRECT_URL = "accounts:welcome"
 LOGIN_REDIRECT_URL = "accounts:home"
 
 SESSION_COOKIE_HTTPONLY = True
@@ -141,6 +171,8 @@ AI_MODEL = os.getenv("AI_MODEL", "")
 AI_TIMEOUT = int(os.getenv("AI_TIMEOUT") or 180)  # a local model on a CPU is slow
 AI_MAX_TOKENS = int(os.getenv("AI_MAX_TOKENS") or 1500)
 AI_REASONING_EFFORT = os.getenv("AI_REASONING_EFFORT", "")
+# Gemma on Cloudflare "thinks" first and uses up AI_MAX_TOKENS before it answers
+AI_DISABLE_THINKING = os.getenv("AI_DISABLE_THINKING", "0") == "1"
 
 # --- Internationalization -------------------------------------------------------
 LANGUAGE_CODE = "fa"
@@ -151,9 +183,32 @@ USE_TZ = True
 # --- Static files -----------------------------------------------------------------
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = BASE_DIR / "staticfiles"  # filled by `collectstatic`
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        # production: a hash in every file name, so browsers never use an old version
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+        if DEBUG
+        else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+    },
+}
 
 # --- Private uploads (delivery files) -- never served directly, only through a view
-PRIVATE_MEDIA_ROOT = BASE_DIR / "private_media"
+PRIVATE_MEDIA_ROOT = Path(os.getenv("PRIVATE_MEDIA_ROOT") or BASE_DIR / "private_media")
 MAX_DELIVERY_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
+
+# --- Logging: everything to the terminal; Docker collects it (`docker compose logs`) --
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "line": {"format": "{asctime} {levelname} {name}: {message}", "style": "{"},
+    },
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "line"}},
+    "root": {"handlers": ["console"], "level": os.getenv("LOG_LEVEL") or "INFO"},
+    # errors of requests arrive here with their traceback; no second handler of its own
+    "loggers": {"django": {"handlers": [], "level": "INFO", "propagate": True}},
+}
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

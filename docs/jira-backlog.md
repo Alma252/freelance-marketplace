@@ -38,3 +38,23 @@
 ## نکات برد
 - ستون‌ها: To Do, In Progress, Done
 - حداقل یک آیتم را In Progress بگذارید (مثلاً S1) تا برد زنده به نظر برسد.
+
+## پروژه‌ی نهایی
+
+فهرست پیشنهادی برای ثبت در Jira. وضعیت واقعی هر مورد در برد Jira نگه داشته می‌شود.
+
+| Epic | Story | نیازمندی | شاخه |
+|---|---|---|---|
+| E5 استخدام و قرارداد | فهرست کوتاه و گفتگوی پیش از استخدام | FR-17 | `feature/hiring-workflow` |
+| E5 | ارسال، پذیرش و رد Offer | FR-18 | `feature/hiring-workflow` |
+| E5 | ثبت قرارداد و باز شدن فضای کاری | FR-19 | `feature/hiring-workflow` |
+| E6 اعلان و اتوماسیون | اعلان‌های درون سایت | FR-20 | `feature/notifications` |
+| E6 | صف ایمیل، یادآوری مهلت و گزارش هفتگی | FR-20، FR-21 | `feature/notifications` |
+| E7 مدیریت پلتفرم | آمار، نمودار و مدیریت کاربران | FR-22 | `feature/admin-panel` |
+| E7 | دسته‌بندی‌ها، مهارت‌ها و گزارش تخلف | FR-22، FR-23 | `feature/admin-panel` |
+| E8 یافتن فریلنسر | جست‌وجو و سابقه‌ی پروژه‌ها در پروفایل | FR-24 | `feature/freelancer-search` |
+| E9 دستیار هوشمند | پیش‌نویس پروژه برای کارفرما | FR-25 | `feature/ai-assistant` |
+| E9 | پیشنهاد و تحلیل پروژه، نوشتن پیشنهاد | FR-26 | `feature/ai-assistant` |
+| E10 استقرار | Docker، Compose و تنظیمات محیط | NFR-09 | `feature/deployment` |
+| E10 | CI، Health Check، لاگ و صفحه‌های خطا | NFR-10 | `feature/deployment` |
+| E10 | به‌روزرسانی README، نیازمندی‌ها و ERD | — | `feature/deployment` |

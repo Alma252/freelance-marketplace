@@ -1,6 +1,9 @@
 from django.urls import include, path
 
+from .health import health
+
 urlpatterns = [
+    path("health/", health, name="health"),
     path("admin/", include("panel.urls")),
     path("", include("workspace.urls")),
     path("", include("accounts.urls")),

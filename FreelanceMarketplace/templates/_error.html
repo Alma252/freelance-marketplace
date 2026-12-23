@@ -1,0 +1,18 @@
+{# Needs no database, session or static file: it must also work when those are broken. #}
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %}</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f4f6f8; color: #1d2733; font-family: Vazirmatn, Tahoma, sans-serif; line-height: 2; }
+    main { max-width: 440px; margin: 16px; padding: 36px 28px; border: 1px solid #e3e8ee; border-radius: 16px; background: #fff; text-align: center; }
+    b { font-size: 3rem; line-height: 1.2; color: #16834e; }
+    h1 { margin: 8px 0; font-size: 1.25rem; }
+    p { margin: 0 0 20px; color: #5c6a7a; }
+    a { display: inline-block; padding: 8px 22px; border-radius: 10px; background: #16834e; color: #fff; text-decoration: none; }
+  </style>
+</head>
+<body><main><b>{% block code %}{% endblock %}</b><h1>{% block heading %}{% endblock %}</h1><p>{% block text %}{% endblock %}</p><a href="/">بازگشت به صفحه‌ی اصلی</a></main></body>
+</html>
