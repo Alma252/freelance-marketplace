@@ -131,3 +131,23 @@ class Invitation(models.Model):
         managed = False
         db_table = "invitations"
         ordering = ["-created_at", "-id"]
+
+
+class Milestone(models.Model):
+    """One paid stage of an offer. Fixed when the offer is sent; paid in order."""
+
+    id = models.BigAutoField(primary_key=True)
+    offer = models.ForeignKey(Offer, on_delete=models.DO_NOTHING, related_name="milestones")
+    position = models.PositiveSmallIntegerField()
+    title = models.CharField(max_length=150)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    paid_at = models.DateTimeField(null=True, blank=True)
+    delivery = models.OneToOneField(
+        "workspace.Delivery", null=True, blank=True,
+        on_delete=models.DO_NOTHING, related_name="milestone",
+    )
+
+    class Meta:
+        managed = False
+        db_table = "milestones"
+        ordering = ["position"]

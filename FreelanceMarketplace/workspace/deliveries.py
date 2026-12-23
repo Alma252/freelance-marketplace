@@ -11,9 +11,11 @@ from projects.lifecycle import (
     DELIVERABLE_STATUSES,
     EMPLOYER,
     FREELANCER,
+    SYSTEM,
     transition_project,
 )
 from projects.models import Project
+from proposals.models import Milestone
 
 from .models import Delivery, RevisionRequest
 from .storage import private_storage
@@ -86,15 +88,35 @@ def _lock_pending_delivery(project_id, delivery_id):
     return project, delivery
 
 
+def unpaid_milestones(project):
+    return Milestone.objects.filter(
+        offer__contract__project=project, paid_at__isnull=True
+    ).order_by("position")
+
+
 def approve_delivery(project_id, delivery_id):
-    """The employer approves the delivery -> the project becomes `completed`."""
+    """
+    The employer approves the delivery. It pays the next milestone, if there are
+    any; while milestones are left the project goes back to `in_progress`,
+    otherwise it becomes `completed`. Returns True if the project is completed.
+    """
     with transaction.atomic():
         project, delivery = _lock_pending_delivery(project_id, delivery_id)
         delivery.status = Delivery.Status.APPROVED
         delivery.reviewed_at = timezone.now()
         delivery.save(update_fields=["status", "reviewed_at"])
+        remaining = list(unpaid_milestones(project))
+        if remaining:
+            milestone = remaining.pop(0)
+            milestone.paid_at, milestone.delivery = delivery.reviewed_at, delivery
+            milestone.save(update_fields=["paid_at", "delivery"])  # the trigger pays it
+            notifications.on_milestone_approved(project, milestone, delivery.freelancer_id)
+        if remaining:
+            transition_project(project.pk, Project.Status.IN_PROGRESS, SYSTEM)
+            return False
         transition_project(project.pk, Project.Status.COMPLETED, EMPLOYER)
         notifications.on_delivery_approved(project, delivery)
+        return True
 
 
 def request_revision(project_id, delivery_id, employer, description):

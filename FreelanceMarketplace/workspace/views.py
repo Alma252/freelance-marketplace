@@ -73,6 +73,9 @@ def workspace_detail(request, project_id):
         (d for d in deliveries if d.status == Delivery.Status.PENDING_REVIEW), None
     )
 
+    milestones = list(contract.offer.milestones.all()) if contract else []
+    current_milestone = next((m for m in milestones if not m.paid_at), None)
+
     disputes = list(Dispute.objects.filter(project=project).select_related("opened_by"))
     dispute = next((d for d in disputes if d.status == Dispute.Status.OPEN), None)
 
@@ -99,6 +102,9 @@ def workspace_detail(request, project_id):
             "deliveries": deliveries,
             "pending_delivery": pending_delivery,
             "dispute": dispute,
+            "milestones": milestones,
+            "current_milestone": current_milestone if project.status in MESSAGING_STATUSES else None,
+            "is_last_milestone": bool(milestones) and current_milestone == milestones[-1],
             "ruling": next((d for d in disputes if d.status == Dispute.Status.RESOLVED), None),
             "can_dispute": project.status in MESSAGING_STATUSES,
             "can_deliver": (
@@ -267,13 +273,17 @@ def delivery_submit(request, project_id):
 def delivery_approve(request, project_id, delivery_id):
     get_object_or_404(Delivery, pk=delivery_id, project_id=project_id)
     try:
-        approve_delivery(project_id, delivery_id)
+        completed = approve_delivery(project_id, delivery_id)
     except (DeliveryError, LifecycleError) as e:
         messages.error(request, str(e))
     except DatabaseError:
         messages.error(request, "تأیید نهایی ناموفق بود. دوباره تلاش کنید.")
     else:
-        messages.success(request, "نتیجه‌ی کار تأیید شد و پروژه تکمیل شد.")
+        messages.success(
+            request,
+            "نتیجه‌ی کار تأیید شد و پروژه تکمیل شد." if completed
+            else "مرحله تأیید و مبلغ آن پرداخت شد. پروژه برای مرحله‌ی بعد ادامه دارد.",
+        )
     return redirect("workspace:detail", project_id=project_id)
 
 

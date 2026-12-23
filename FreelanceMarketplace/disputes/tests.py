@@ -5,6 +5,7 @@ from django.urls import reverse
 from FreelanceMarketplace.testing import MarketplaceTestCase
 from projects.lifecycle import EMPLOYER, IllegalTransition, transition_project
 from projects.models import Project
+from proposals import services as hiring
 from wallet import services as wallet
 from wallet.models import Escrow
 from workspace.deliveries import DeliveryError, approve_delivery, request_revision, submit_delivery
@@ -111,3 +112,30 @@ class DisputeTests(MarketplaceTestCase):
         )
         self.client.force_login(self.sara)
         self.assertContains(self.client.get(workspace), "کار کامل است.")
+
+
+class DisputeWithMilestonesTests(MarketplaceTestCase):
+    """950 split into 400 + 550; the first part is already paid."""
+
+    def setUp(self):
+        offer = self.make_offer(self.sara_proposal, milestones=[("a", 400), ("b", 550)])
+        hiring.accept_offer(offer.pk)
+        delivery = submit_delivery(
+            self.project.pk, self.sara,
+            title="Work", description="Done", result_url="https://example.com", uploaded=None,
+        )
+        approve_delivery(self.project.pk, delivery.pk)
+
+    def rule(self, outcome):
+        dispute = services.open_dispute(self.project.pk, self.sara, REASON)
+        services.resolve_dispute(dispute.pk, self.admin, outcome, "بررسی شد.")
+
+    def test_ruling_moves_only_what_is_left(self):
+        self.rule("employer")
+        self.assertEqual(wallet.balance(self.sara), 400)
+        self.assertEqual(wallet.balance(self.employer), 100_000 - 400)
+
+    def test_ruling_for_the_freelancer_pays_the_rest(self):
+        self.rule("freelancer")
+        self.assertEqual(wallet.balance(self.sara), 950)
+        self.assertEqual(Project.objects.get(pk=self.project.pk).status, "completed")

@@ -56,6 +56,7 @@ class Escrow(models.Model):
         "proposals.Contract", on_delete=models.DO_NOTHING, related_name="escrow"
     )
     amount = models.DecimalField(max_digits=14, decimal_places=2)
+    released_amount = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.HELD)
     created_at = models.DateTimeField(auto_now_add=True)
     closed_at = models.DateTimeField(null=True, blank=True)
@@ -63,3 +64,7 @@ class Escrow(models.Model):
     class Meta:
         managed = False
         db_table = "escrows"
+
+    @property
+    def remaining(self):
+        return self.amount - self.released_amount

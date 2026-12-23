@@ -78,7 +78,50 @@ class OfferForm(forms.Form):
         },
     )
 
+    MAX_MILESTONES = 5
+
     def __init__(self, *args, project, **kwargs):
         super().__init__(*args, **kwargs)
+        self.allows_milestones = project.pricing_type == "fixed"
+        if self.allows_milestones:
+            for i in range(1, self.MAX_MILESTONES + 1):
+                self.fields[f"milestone_title_{i}"] = forms.CharField(
+                    label=f"عنوان مرحله {i}", max_length=150, required=False
+                )
+                self.fields[f"milestone_amount_{i}"] = forms.DecimalField(
+                    label=f"مبلغ مرحله {i}", max_digits=12, decimal_places=2,
+                    min_value=Decimal("0.01"), required=False,
+                )
         if project.pricing_type == "hourly":
             self.fields["amount"].label = "نرخ ساعتی توافق‌شده (تومان)"
+
+    def main_fields(self):
+        return [self[name] for name in ("amount", "duration_days", "terms")]
+
+    def milestone_rows(self):
+        if not self.allows_milestones:
+            return []
+        return [
+            (self[f"milestone_title_{i}"], self[f"milestone_amount_{i}"])
+            for i in range(1, self.MAX_MILESTONES + 1)
+        ]
+
+    def clean(self):
+        """Turns the rows into cleaned_data["milestones"] = [(title, amount), ...]."""
+        data = super().clean()
+        rows = []
+        if self.allows_milestones:
+            for i in range(1, self.MAX_MILESTONES + 1):
+                title = data.pop(f"milestone_title_{i}", "")
+                amount = data.pop(f"milestone_amount_{i}", None)
+                if title and amount:
+                    rows.append((title, amount))
+                elif title or amount:
+                    raise forms.ValidationError(f"مرحله {i}: هم عنوان و هم مبلغ را وارد کنید.")
+        if rows and len(rows) < 2:
+            raise forms.ValidationError("برای پرداخت مرحله‌ای حداقل دو مرحله لازم است.")
+        total = data.get("amount")
+        if rows and total and sum(amount for _, amount in rows) != total:
+            raise forms.ValidationError("جمع مبلغ مرحله‌ها باید برابر مبلغ قرارداد باشد.")
+        data["milestones"] = rows
+        return data

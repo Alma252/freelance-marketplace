@@ -8,7 +8,7 @@ WHEN that may happen and gives clean Persian messages.
 Only fixed-price contracts are held in escrow: an hourly contract has no known total.
 """
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import F, Sum
 
 from notifications import services as notifications
 from projects.models import Project
@@ -38,7 +38,7 @@ def held_amount(user):
     """Money this user (as employer) currently has in escrow."""
     return Escrow.objects.filter(
         status=Escrow.Status.HELD, contract__project__employer=user
-    ).aggregate(total=Sum("amount"))["total"] or 0
+    ).aggregate(total=Sum(F("amount") - F("released_amount")))["total"] or 0
 
 
 @transaction.atomic
@@ -69,8 +69,13 @@ def held_escrow(project):
 
 
 def cancel_blocked(project):
-    """Delivered work + held money: cancelling would let the employer keep both."""
-    return held_escrow(project) is not None and project.deliveries.exists()
+    """Unanswered work + held money: cancelling would let the employer keep both."""
+    latest = project.deliveries.order_by("-version_no").first()
+    return (
+        latest is not None
+        and latest.status != "approved"  # an approved milestone is already paid
+        and held_escrow(project) is not None
+    )
 
 
 @transaction.atomic
@@ -87,8 +92,8 @@ def give_back(project_id, freelancer_id):
 
 def project_closed(project, was_held):
     """Tell the right person where the money went (the trigger has already moved it)."""
-    if was_held is None:
-        return
+    if was_held is None or not was_held.remaining:
+        return  # nothing was left to move (every milestone had been paid)
     was_held.refresh_from_db(fields=["status"])
     notifications.on_escrow_closed(
         project, was_held, was_held.contract.offer.proposal.freelancer_id
