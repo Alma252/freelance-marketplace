@@ -45,3 +45,5 @@
 .nav-bell { position: relative; display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: inherit; }
 .nav-bell:hover { background: #f1faef; }
 .nav-bell .nav-badge { position: absolute; top: 0; inset-inline-start: 0; margin: 0; }
+.report-link { color: #8a4a45; font-size: .88rem; text-decoration: none; }
+.report-link:hover { text-decoration: underline; }

@@ -52,6 +52,8 @@
             ویرایش پروفایل
           </a>
         </div>
+      {% elif not user_is_admin %}
+        <div class="pf-cover__actions"><a class="report-link" href="{% url 'reports:user' target.pk %}">گزارش تخلف</a></div>
       {% endif %}
     </div>
   </section>

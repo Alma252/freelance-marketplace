@@ -12,6 +12,7 @@ class Notification(models.Model):
         REVIEW = "review", "نظر"
         DEADLINE = "deadline", "یادآوری مهلت"
         REPORT = "report", "گزارش مدیریتی"
+        MODERATION = "moderation", "گزارش تخلف"
 
     class EmailStatus(models.TextChoices):
         NONE = "none", "بدون ایمیل"

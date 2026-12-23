@@ -1,0 +1,85 @@
+{% extends "panel/base.html" %}
+{% block title %}{{ target.get_full_name }}{% endblock %}
+
+{% block panel %}
+<nav class="ws-crumbs" aria-label="مسیر"><a href="{% url 'panel:users' %}">کاربران</a><span aria-hidden="true">‹</span><span>{{ target.get_full_name }}</span></nav>
+
+<div class="ws-grid">
+  <div class="ws-stack">
+    <section class="ws-card">
+      <div class="ws-proposal__head">
+        {% include "workspace/_avatar.html" with u=target size="lg" %}
+        <div class="ws-proposal__who"><h2 class="ap-name">{{ target.get_full_name }}</h2><small><bdi>{{ target.email }}</bdi></small></div>
+        <span class="ws-pill ap-pill--{{ target.status }}">{{ target.get_status_display }}</span>
+      </div>
+      <dl class="ws-dl ap-dl">
+        <div><dt>عضویت</dt><dd>{{ target.created_at|date:"Y/m/d" }}</dd></div>
+        <div><dt>آخرین ورود</dt><dd>{{ target.last_login|date:"Y/m/d H:i"|default:"هنوز وارد نشده" }}</dd></div>
+        {% if target.phone %}<div><dt>موبایل</dt><dd><bdi>{{ target.phone }}</bdi></dd></div>{% endif %}
+        {% for label, value in figures.items %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+      </dl>
+    </section>
+
+    <section class="ws-card">
+      <h2 class="ws-card__title">گزارش‌ها درباره‌ی این کاربر و پروژه‌هایش</h2>
+      <div class="ws-list">
+        {% for r in reports %}
+          <a class="ws-row" href="{% url 'panel:report' r.pk %}">
+            <div class="ws-row__main"><div class="ws-row__title">{{ r.get_reason_display }}</div><small>{{ r.target_label }}، {{ r.created_at|date:"Y/m/d" }}</small></div>
+            <span class="ws-pill ap-pill--{{ r.status }}">{{ r.get_status_display }}</span>
+          </a>
+        {% empty %}<p class="ws-hint">گزارشی ثبت نشده است.</p>{% endfor %}
+      </div>
+    </section>
+
+    {% if projects %}
+      <section class="ws-card">
+        <h2 class="ws-card__title">پروژه‌های اخیر</h2>
+        <div class="ws-list">
+          {% for p in projects %}
+            <a class="ws-row" href="{% url 'projects:detail' p.pk %}">
+              <div class="ws-row__main"><div class="ws-row__title">{{ p.title }}</div><small>{{ p.created_at|date:"Y/m/d" }}</small></div>
+              <span class="ws-pill ws-pill--{{ p.status }}">{{ p.get_status_display }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+  </div>
+
+  <aside class="ws-aside">
+    <section class="ws-card">
+      <h2 class="ws-card__title">تغییر وضعیت حساب</h2>
+      {% if target_is_admin %}
+        <p class="ws-hint">وضعیت حساب مدیر از پنل قابل تغییر نیست.</p>
+      {% else %}
+        <form method="post" action="{% url 'panel:user_status' target.pk %}" class="ws-stack">
+          {% csrf_token %}
+          <div class="ws-field">
+            <label for="reason">دلیل</label>
+            <textarea id="reason" name="reason" rows="3" maxlength="1000" placeholder="برای غیرفعال یا مسدود کردن لازم است"></textarea>
+          </div>
+          <div class="ws-actions">
+            {% for key, label in actions %}
+              <button type="submit" name="status" value="{{ key }}" class="ws-btn ws-btn--sm {% if key == 'active' %}ws-btn--primary{% else %}ws-btn--danger{% endif %}">{% if key == "active" %}فعال کردن{% elif key == "inactive" %}غیرفعال کردن{% else %}مسدود کردن{% endif %}</button>
+            {% endfor %}
+          </div>
+          <small>کاربر غیرفعال یا مسدود بلافاصله از حساب خارج می‌شود و پروژه‌های بازش از فهرست پنهان می‌شوند.</small>
+        </form>
+      {% endif %}
+    </section>
+    {% if history %}
+      <section class="ws-card">
+        <h2 class="ws-card__title">تاریخچه‌ی وضعیت</h2>
+        <ul class="ap-history">
+          {% for h in history %}
+            <li><strong>{{ h.get_old_status_display }} ← {{ h.get_new_status_display }}</strong>
+              {% if h.reason %}<p>{{ h.reason|linebreaksbr }}</p>{% endif %}
+              <small>{{ h.admin.get_full_name }}، {{ h.created_at|date:"Y/m/d H:i" }}</small></li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

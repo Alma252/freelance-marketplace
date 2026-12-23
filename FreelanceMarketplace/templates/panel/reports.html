@@ -1,0 +1,23 @@
+{% extends "panel/base.html" %}
+{% block title %}گزارش‌های تخلف{% endblock %}
+
+{% block panel %}
+<div class="ws-actions ap-switch">
+  {% for key, label in tabs %}<a class="ws-btn ws-btn--sm{% if key == status %} ws-btn--primary{% endif %}" href="?status={{ key }}"{% if key == status %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</div>
+<div class="ws-list">
+  {% for r in page %}
+    <a class="ws-row" href="{% url 'panel:report' r.pk %}">
+      <div class="ws-row__main">
+        <div class="ws-row__title">{{ r.target_label }}</div>
+        <div class="ws-row__last">{{ r.description|truncatechars:120 }}</div>
+        <div class="ws-row__meta"><span class="ws-chip">{{ r.get_reason_display }}</span><small>از {{ r.reporter.get_full_name }}، {{ r.created_at|date:"Y/m/d H:i" }}</small></div>
+      </div>
+      <span class="ws-pill ap-pill--{{ r.status }}">{{ r.get_status_display }}</span>
+    </a>
+  {% empty %}
+    <div class="ws-card ws-empty"><p>گزارشی در این بخش نیست.</p></div>
+  {% endfor %}
+</div>
+{% include "panel/_pager.html" %}
+{% endblock %}

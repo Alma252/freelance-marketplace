@@ -1,0 +1,40 @@
+{% extends "panel/base.html" %}
+{% block title %}مدیریت {{ kind.plural }}{% endblock %}
+
+{% block panel %}
+<div class="ws-actions ap-switch">
+  {% for k in kinds %}<a class="ws-btn ws-btn--sm{% if k.key == kind.key %} ws-btn--primary{% endif %}" href="{% url 'panel:catalog' k.key %}"{% if k.key == kind.key %} aria-current="page"{% endif %}>{{ k.plural }}</a>{% endfor %}
+</div>
+
+<div class="ap-two">
+  <form method="post" action="{% url 'panel:catalog_add' kind.key %}" class="ws-card ap-filter">
+    {% csrf_token %}
+    <div class="ws-field ap-filter__grow"><label for="name">{{ kind.singular }} جدید</label><input type="text" id="name" name="name" maxlength="{{ kind.max_length }}" required></div>
+    <button type="submit" class="ws-btn ws-btn--primary">افزودن</button>
+  </form>
+  <form method="get" class="ws-card ap-filter">
+    <div class="ws-field ap-filter__grow"><label for="q">جست‌وجو</label><input type="search" id="q" name="q" value="{{ q }}"></div>
+    <button type="submit" class="ws-btn">نمایش</button>
+  </form>
+</div>
+
+<div class="ws-card ap-items">
+  {% for item in page %}
+    <div class="ap-item">
+      <form method="post" action="{% url 'panel:catalog_rename' kind.key item.pk %}" class="ap-item__name">
+        {% csrf_token %}
+        <input type="text" name="name" value="{{ item.label }}" maxlength="{{ kind.max_length }}" required aria-label="نام {{ item.label }}">
+        <button type="submit" class="ws-btn ws-btn--sm">ذخیره</button>
+      </form>
+      <small>{% if item.uses %}{{ item.uses }} بار استفاده{% else %}بدون استفاده{% endif %}</small>
+      <form method="post" action="{% url 'panel:catalog_delete' kind.key item.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="ws-btn ws-btn--sm ws-btn--danger"{% if item.uses %} disabled title="چون استفاده شده، قابل حذف نیست"{% endif %}>حذف</button>
+      </form>
+    </div>
+  {% empty %}
+    <p class="ws-empty">موردی پیدا نشد.</p>
+  {% endfor %}
+</div>
+{% include "panel/_pager.html" %}
+{% endblock %}

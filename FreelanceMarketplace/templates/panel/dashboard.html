@@ -1,0 +1,50 @@
+{% extends "panel/base.html" %}
+{% block title %}داشبورد مدیریت{% endblock %}
+
+{% block panel %}
+<div class="ap-stats">
+  <a class="ws-card ap-stat" href="{% url 'panel:users' %}"><small>کاربران</small><strong>{{ totals.users.total }}</strong><small>{{ totals.users.active }} فعال، {{ totals.users.blocked }} مسدود</small></a>
+  <div class="ws-card ap-stat"><small>پروژه‌ها</small><strong>{{ totals.projects.total }}</strong><small>{{ totals.projects.open }} باز، {{ totals.projects.completed }} تکمیل‌شده</small></div>
+  <div class="ws-card ap-stat"><small>پیشنهادها</small><strong>{{ totals.proposals.total }}</strong><small>{{ totals.proposals.pending }} در انتظار</small></div>
+  <div class="ws-card ap-stat"><small>قراردادها</small><strong>{{ totals.contracts.total }}</strong><small>{{ totals.contracts.running }} در جریان</small></div>
+  <a class="ws-card ap-stat" href="{% url 'panel:reports' %}"><small>گزارش‌های باز</small><strong>{{ totals.open_reports }}</strong><small>در انتظار بررسی</small></a>
+</div>
+
+<h2 class="ap-heading">فعالیت {{ weeks }} هفته‌ی اخیر</h2>
+<div class="ap-charts">
+  {% for chart in weekly %}
+    <figure class="ws-card ap-chart">
+      <figcaption>{{ chart.title }} <span class="ws-chip">{{ chart.total }}</span></figcaption>
+      <ol class="ap-cols">
+        {% for bar in chart.bars %}
+          <li title="هفته‌ی {{ bar.start|date:'Y/m/d' }}: {{ bar.value }}">
+            <span class="ap-cols__value">{% if bar.value %}{{ bar.value }}{% endif %}</span>
+            <span class="ap-cols__track"><span class="ap-cols__bar" style="height:{{ bar.percent }}%"></span></span>
+            <span class="ap-cols__label">{{ bar.start|date:"m/d" }}</span>
+          </li>
+        {% endfor %}
+      </ol>
+    </figure>
+  {% endfor %}
+</div>
+
+<h2 class="ap-heading">وضعیت فعلی</h2>
+<div class="ap-charts">
+  {% for chart in breakdowns %}
+    <figure class="ws-card ap-chart">
+      <figcaption>{{ chart.title }}</figcaption>
+      <ul class="ap-rows">
+        {% for row in chart.rows %}
+          <li>
+            <span>{{ row.label }}</span>
+            <span class="ap-rows__track"><span class="ap-rows__bar" style="width:{{ row.percent }}%"></span></span>
+            <strong>{{ row.value }}</strong>
+          </li>
+        {% empty %}
+          <li class="ws-hint">هنوز داده‌ای وجود ندارد.</li>
+        {% endfor %}
+      </ul>
+    </figure>
+  {% endfor %}
+</div>
+{% endblock %}

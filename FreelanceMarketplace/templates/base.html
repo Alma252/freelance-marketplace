@@ -90,6 +90,19 @@
                                 </a>
                             </li>
 
+                        {% else %}
+
+                            <li>
+                                <a href="{% url 'panel:dashboard' %}">پنل مدیریت</a>
+                            </li>
+
+                            <li>
+                                <a href="{% url 'panel:reports' %}">
+                                    گزارش‌های تخلف
+                                    {% if open_report_count %}<span class="nav-badge">{{ open_report_count }}</span>{% endif %}
+                                </a>
+                            </li>
+
                         {% endif %}
 
                     {% else %}
@@ -161,6 +174,9 @@
                             {% if not user_is_admin %}
                                 <a href="{% url 'profiles:me' %}">
                                     پروفایل من
+                                </a>
+                                <a href="{% url 'reports:mine' %}">
+                                    گزارش‌های من
                                 </a>
                             {% endif %}
 
@@ -240,6 +256,7 @@
 
             </div>
 
+            {% if not user_is_admin %}
             <div>
                 <h4>کارفرمایان</h4>
 
@@ -267,18 +284,21 @@
                     </li>
                 </ul>
             </div>
+            {% endif %}
 
             <div>
                 <h4>حساب کاربری</h4>
 
                 <ul>
-                    <li>
-                        <a href="{% url 'accounts:login' %}">ورود</a>
-                    </li>
-
-                    <li>
-                        <a href="{% url 'accounts:signup' %}">ثبت‌نام</a>
-                    </li>
+                    {% if user_is_admin %}
+                        <li><a href="{% url 'panel:dashboard' %}">پنل مدیریت</a></li>
+                    {% elif user.is_authenticated %}
+                        <li><a href="{% url 'profiles:me' %}">پروفایل من</a></li>
+                        <li><a href="{% url 'workspace:conversations' %}">پیام‌ها</a></li>
+                    {% else %}
+                        <li><a href="{% url 'accounts:login' %}">ورود</a></li>
+                        <li><a href="{% url 'accounts:signup' %}">ثبت‌نام</a></li>
+                    {% endif %}
                 </ul>
             </div>
 

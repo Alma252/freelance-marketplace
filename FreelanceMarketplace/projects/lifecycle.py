@@ -15,15 +15,16 @@ from .models import Project
 S = Project.Status
 
 # employer / freelancer: the chosen participant who may trigger the change
+# admin: may only take down an open project (after a violation report)
 # system: only internal code (e.g. accepting a proposal) may trigger it
-EMPLOYER, FREELANCER, SYSTEM = "employer", "freelancer", "system"
+EMPLOYER, FREELANCER, ADMIN, SYSTEM = "employer", "freelancer", "admin", "system"
 
 # (from, to) -> roles allowed to perform it
 TRANSITIONS = {
     (S.DRAFT, S.OPEN): {EMPLOYER},
     (S.DRAFT, S.CANCELLED): {EMPLOYER},
     (S.OPEN, S.IN_PROGRESS): {SYSTEM},
-    (S.OPEN, S.CANCELLED): {EMPLOYER},
+    (S.OPEN, S.CANCELLED): {EMPLOYER, ADMIN},
     (S.IN_PROGRESS, S.SUBMITTED): {FREELANCER},
     (S.IN_PROGRESS, S.CANCELLED): {EMPLOYER},
     (S.SUBMITTED, S.COMPLETED): {EMPLOYER},
@@ -103,4 +104,6 @@ def transition_project(project_id, new_status, role):
         project.save(update_fields=["status"])
         if cancelled:
             notifications.on_project_cancelled(project, freelancer_ids)
+            if role == ADMIN:
+                notifications.on_project_removed_by_admin(project)
         return project

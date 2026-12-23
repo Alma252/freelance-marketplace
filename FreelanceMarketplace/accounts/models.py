@@ -87,6 +87,26 @@ class Admin(models.Model):
         db_table = "admins"
 
 
+
+class UserStatusChange(models.Model):
+    """History of activations, deactivations and blocks (never edited or deleted)."""
+
+    id = models.BigAutoField(primary_key=True)
+    user = models.ForeignKey(
+        User, on_delete=models.DO_NOTHING, related_name="status_changes"
+    )
+    admin = models.ForeignKey(User, on_delete=models.DO_NOTHING, related_name="+")
+    old_status = models.CharField(max_length=20, choices=User.STATUS_CHOICES)
+    new_status = models.CharField(max_length=20, choices=User.STATUS_CHOICES)
+    reason = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        managed = False
+        db_table = "user_status_changes"
+        ordering = ["-created_at", "-id"]
+
+
 def is_admin(user):
     """True if the (authenticated) user has a row in the `admins` table."""
     return bool(

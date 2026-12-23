@@ -1,0 +1,52 @@
+/* Admin panel and "my reports". Uses the variables and .ws-* classes of workspace.css. */
+.ws .ap-title { font-size: 1.45rem; margin-bottom: 12px; }
+.ws .ap-heading { font-size: 1.05rem; margin: 26px 0 12px; }
+.ws .ap-name { font-size: 1.15rem; }
+.ap-count { margin: 14px 0 8px; }
+.ap-pager { justify-content: center; margin-top: 16px; }
+.ap-switch { margin-bottom: 16px; }
+.ap-dl { margin-top: 18px; }
+
+.ap-pill--active, .ap-pill--resolved { background: var(--accent-s); color: var(--accent-d); }
+.ap-pill--inactive, .ap-pill--dismissed { background: var(--gray-s); color: #475467; }
+.ap-pill--blocked { background: var(--danger-s); color: var(--danger); }
+.ap-pill--open { background: #fff4d6; color: #8a5a00; }
+
+/* figures */
+.ap-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+.ap-stat { display: grid; gap: 4px; text-decoration: none; }
+.ws a.ap-stat { color: var(--text); }
+.ws a.ap-stat:hover { border-color: #c9d6e2; }
+.ap-stat strong { font-size: 1.9rem; line-height: 1.3; }
+
+/* charts: plain HTML, the sizes come from the server */
+.ap-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 16px; }
+.ap-chart { margin: 0; }
+.ap-chart figcaption { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 14px; }
+.ap-cols, .ap-rows, .ap-history { list-style: none; margin: 0; padding: 0; }
+.ap-cols { display: flex; gap: 6px; }
+.ap-cols li { flex: 1; min-width: 0; display: grid; grid-template-rows: 20px 120px 20px; text-align: center; font-size: .74rem; }
+.ap-cols__value { font-weight: 700; }
+.ap-cols__track { display: flex; align-items: flex-end; border-bottom: 1px solid var(--line); }
+.ap-cols__bar { flex: 1; border-radius: 5px 5px 0 0; background: var(--accent); }
+.ap-cols__label { padding-top: 4px; color: var(--muted); direction: ltr; white-space: nowrap; }
+.ap-rows { display: grid; gap: 12px; }
+.ap-rows li { display: grid; grid-template-columns: 130px 1fr 36px; gap: 10px; align-items: center; font-size: .9rem; }
+.ap-rows li.ws-hint { display: block; }
+.ap-rows__track { height: 12px; border-radius: 999px; background: var(--gray-s); overflow: hidden; }
+.ap-rows__bar { display: block; height: 100%; border-radius: 999px; background: var(--info); }
+.ap-rows strong { text-align: end; }
+@media (max-width: 600px) { .ap-cols li:nth-child(even) .ap-cols__label { visibility: hidden; } }
+
+/* filters and catalogue */
+.ap-filter { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.ap-filter__grow { flex: 1; min-width: 180px; }
+.ap-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; margin-bottom: 16px; }
+.ap-items { padding-block: 6px; }
+.ap-item { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 10px 0; }
+.ap-item + .ap-item { border-top: 1px solid var(--line); }
+.ap-item form { margin: 0; }
+.ap-item__name { flex: 1; min-width: 240px; display: flex; gap: 8px; }
+.ap-item__name input[type="text"] { flex: 1; min-width: 0; padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fafbfc; color: inherit; font: inherit; }
+.ap-history { display: grid; gap: 14px; font-size: .9rem; }
+.ap-history p { margin: 4px 0; overflow-wrap: anywhere; }

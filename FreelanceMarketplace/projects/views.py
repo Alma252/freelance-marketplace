@@ -13,6 +13,7 @@ from decimal import Decimal, InvalidOperation
 from accounts.models import is_admin
 from proposals.models import Proposal
 
+from .access import get_visible_project
 from .forms import ProjectForm
 from .lifecycle import EMPLOYER, LifecycleError, transition_project
 from .models import Category, Project
@@ -53,7 +54,7 @@ def _filtered_projects(request):
     budget_max = _parse_money(budget_max_value)
 
     projects = (
-        Project.objects.filter(status=Project.Status.OPEN)
+        Project.objects.public()
         .select_related("employer", "employer__profile")
         .prefetch_related("categories", "skills")
     )
@@ -152,7 +153,7 @@ def project_suggest(request):
     if len(q) < 2:
         return JsonResponse({"suggestions": []})
     titles = (
-        Project.objects.filter(status=Project.Status.OPEN, title__icontains=q)
+        Project.objects.public().filter(title__icontains=q)
         .order_by("-created_at")
         .values_list("title", flat=True)[:8]
     )
@@ -161,16 +162,8 @@ def project_suggest(request):
 
 @login_required
 def project_detail(request, pk):
-    project = get_object_or_404(
-        Project.objects.select_related("employer").prefetch_related("categories", "skills"),
-        pk=pk,
-    )
+    project = get_visible_project(request.user, pk)
     is_owner = project.employer_id == request.user.pk
-    has_proposal = Proposal.objects.filter(
-        project=project, freelancer=request.user
-    ).exists()
-    if project.status != Project.Status.OPEN and not is_owner and not has_proposal:
-        raise Http404
     existing = None
     if not is_owner and not is_admin(request.user):
         existing = Proposal.objects.filter(project=project, freelancer=request.user).first()

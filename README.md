@@ -38,6 +38,8 @@
 | قرارداد پیشنهادی (Offer) | `/offers/<id>/` | فقط دو طرف؛ پذیرش یا رد توسط فریلنسر، پس‌گرفتن توسط کارفرما |
 | پیام‌ها | `/messages/` | همه‌ی گفتگوهای کاربر، قبل و بعد از قرارداد |
 | اعلان‌ها | `/notifications/` | رویدادهای مهم کاربر، با شمارنده‌ی خوانده‌نشده‌ها در نوار بالا |
+| پنل مدیریت | `/admin/` | فقط مدیر: آمار و نمودار، کاربران، دسته‌بندی‌ها و مهارت‌ها، گزارش‌های تخلف |
+| گزارش تخلف | `/reports/` | ثبت گزارش از صفحه‌ی پروژه یا پروفایل، و پیگیری گزارش‌های خود |
 | پروفایل | `/profile/` | نام، عنوان حرفه‌ای، Bio، مکان و مهارت‌ها |
 
 ## قواعد کسب‌وکار (اعمال‌شده در Backend و دیتابیس)
@@ -74,7 +76,7 @@ cd freelance-marketplace
 createdb lab_freelance          # اگر قبلاً ساخته نشده است
 psql -d lab_freelance -v ON_ERROR_STOP=1 -f database/schema.sql
 psql -d lab_freelance -v ON_ERROR_STOP=1 -f database/seed.sql        # داده نمونه
-./database/apply_migrations.sh lab_freelance                          # 002 ... 009
+./database/apply_migrations.sh lab_freelance                          # 002 ... 010
 
 # 2) محیط مجازی و کتابخانه‌ها
 python3 -m venv .venv
@@ -138,6 +140,8 @@ python manage.py runserver
     ├── workspace/               # فضای کاری، گفتگو و تحویل
     ├── reviews/                 # امتیاز و نظر
     ├── notifications/           # اعلان‌ها و اتوماسیون
+    ├── reports/                 # گزارش تخلف
+    ├── panel/                   # پنل مدیریت
     ├── templates/
     └── static/
 ```
@@ -207,7 +211,7 @@ stateDiagram-v2
 ```bash
 psql -d lab_freelance -f database/schema.sql
 psql -d lab_freelance -f database/seed.sql
-./database/apply_migrations.sh lab_freelance   # 002 ... 009 به ترتیب
+./database/apply_migrations.sh lab_freelance   # 002 ... 010 به ترتیب
 ./database/run_sql_tests.sh lab_freelance      # باید پنج بار "tests passed" نمایش دهد
 ```
 
@@ -298,6 +302,24 @@ python manage.py run_automations --loop 60    # هر ۶۰ ثانیه، تا وق
 ```
 
 اجرای دوباره چیزی را تکراری نمی‌سازد، چون `(user_id, dedupe_key)` در دیتابیس یکتاست. اگر `EMAIL_HOST` در `.env` خالی باشد، ایمیل‌ها به جای ارسال در ترمینال چاپ می‌شوند. برای ارسال واقعی، متغیرهای `EMAIL_*` و `SITE_URL` را پر کنید.
+
+## پروژه‌ی نهایی، مرحله‌ی ۳: پنل مدیریت و گزارش تخلف
+
+پنل در `/admin/` است و جای پنل پیش‌فرض Django را گرفته است. مدیر کسی است که در جدول `admins` ردیف دارد.
+
+| قاعده | Django | PostgreSQL (مایگریشن 010) |
+|---|---|---|
+| همه‌ی صفحه‌های پنل فقط برای مدیر (بقیه ۴۰۳) | `accounts/access.py`: `admin_required` | — |
+| غیرفعال یا مسدود کردن دلیل می‌خواهد؛ وضعیت حساب مدیر از پنل عوض نمی‌شود | `accounts/services.py` | — |
+| سابقه‌ی تغییر وضعیت حساب‌ها حفظ می‌شود | `set_user_status` | `user_status_changes`، `history_no_*` |
+| کاربر غیرفعال از حساب خارج و پروژه‌های بازش پنهان می‌شود | `User.is_active`، `Project.objects.public()` | — |
+| دسته‌بندی یا مهارتِ استفاده‌شده حذف نمی‌شود | `panel/catalog.py` | — |
+| گزارش درباره‌ی خود، پروژه‌ی خود یا مدیر ممکن نیست | `reports/services.py` | `reports_validate`، `reports_not_self` |
+| حداکثر یک گزارش باز از هر کاربر برای هر مورد | `file_report` | `reports_one_open_per_*` |
+| نتیجه‌ی گزارش نهایی است و متن آن تغییر نمی‌کند | `close_report` | `reports_validate` |
+| مدیر فقط پروژه‌ی باز را لغو می‌کند، نه قرارداد در جریان را | نقش `ADMIN` در `lifecycle.py` | — |
+
+نمودارها بدون کتابخانه‌ی جاوااسکریپت و مستقیم از جدول‌ها ساخته می‌شوند (`panel/stats.py`).
 
 ## اجرای تست‌ها
 
