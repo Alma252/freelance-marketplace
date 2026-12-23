@@ -32,8 +32,8 @@
 .ai-compose textarea { flex: 1; min-width: 0; resize: vertical; }
 .ai-error { padding: 10px 14px; border-radius: 10px; background: var(--danger-s); color: var(--danger); }
 
-.ai-side { display: grid; gap: 14px; }
-.ai-side ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.ai-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.ai-side ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 0; padding: 0; list-style: none; }
 .ws .ai-side li a { display: block; padding: 8px 10px; overflow: hidden; border-radius: 8px; color: var(--text); font-size: .9rem; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
 .ws .ai-side li a:hover, .ws .ai-side li a[aria-current] { background: var(--gray-s); }
 @media (max-width: 860px) { .ai-layout { grid-template-columns: minmax(0, 1fr); } }

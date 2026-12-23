@@ -388,7 +388,7 @@ docker run -d --name marketplace-ollama -p 127.0.0.1:11434:11434 -v marketplace_
 docker exec marketplace-ollama ollama pull gemma4:e2b
 ```
 
-روش ۲: Cloudflare Workers AI با مدل Gemma 4 26B. یک حساب رایگان بسازید، Account ID و یک توکن با دسترسی Workers AI بگیرید و سه خط نمونه‌ی `.env.example` را پر کنید. پاسخ‌ها بهتر و سریع‌تر است، ولی داده برای Cloudflare فرستاده می‌شود و سهمیه‌ی روزانه دارد.
+روش ۲: Cloudflare Workers AI با مدل Gemma 4 26B. یک حساب رایگان بسازید، Account ID و یک توکن با دسترسی Workers AI بگیرید و خط‌های نمونه‌ی Cloudflare در `.env.example` را پر کنید. `AI_DISABLE_THINKING=1` لازم است، چون این مدل وگرنه سقف طول پاسخ را صرف «فکر کردن» می‌کند و جواب ناتمام می‌ماند. پاسخ‌ها بهتر و سریع‌تر است، ولی داده برای Cloudflare فرستاده می‌شود و سهمیه‌ی روزانه دارد.
 
 اگر `AI_BASE_URL` خالی باشد، دستیار خاموش است و بقیه‌ی سایت عادی کار می‌کند.
 

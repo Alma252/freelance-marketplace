@@ -43,13 +43,16 @@ def complete(messages, schema=None):
                "max_tokens": settings.AI_MAX_TOKENS}
     if settings.AI_REASONING_EFFORT:
         payload["reasoning_effort"] = settings.AI_REASONING_EFFORT
+    if settings.AI_DISABLE_THINKING:
+        payload["chat_template_kwargs"] = {"enable_thinking": False}
     if schema:
         payload["response_format"] = {
             "type": "json_schema", "json_schema": {"name": "answer", "schema": schema},
         }
     try:
         answer = _post(payload)
-        text = answer["choices"][0]["message"]["content"] or ""
+        choice = answer["choices"][0]
+        text = choice["message"]["content"] or ""
     except HTTPError as e:
         logger.error("AI service answered %s: %s", e.code, e.read(500))
         if e.code == 429:
@@ -59,6 +62,9 @@ def complete(messages, schema=None):
         logger.error("AI service failed: %r", e)
         raise AIError("دستیار الان در دسترس نیست. کمی بعد دوباره تلاش کنید.") from e
 
+    if choice.get("finish_reason") == "length":  # cut off in the middle
+        logger.warning("AI answer was longer than AI_MAX_TOKENS")
+        raise AIError("پاسخ دستیار ناتمام ماند. درخواست را کوتاه‌تر بنویسید یا دوباره تلاش کنید.")
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
     if not text:
         raise AIError("دستیار پاسخی نداد. درخواست را کمی واضح‌تر بنویسید.")

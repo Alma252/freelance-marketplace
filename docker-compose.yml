@@ -26,6 +26,7 @@ x-app: &app
     AI_API_KEY: ${AI_API_KEY:-}
     AI_MODEL: ${AI_MODEL:-}
     AI_REASONING_EFFORT: ${AI_REASONING_EFFORT:-}
+    AI_DISABLE_THINKING: ${AI_DISABLE_THINKING:-0}
   security_opt: ["no-new-privileges:true"]
   cap_drop: [ALL]
   restart: unless-stopped

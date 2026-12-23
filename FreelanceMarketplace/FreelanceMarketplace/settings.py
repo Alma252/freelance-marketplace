@@ -171,6 +171,8 @@ AI_MODEL = os.getenv("AI_MODEL", "")
 AI_TIMEOUT = int(os.getenv("AI_TIMEOUT") or 180)  # a local model on a CPU is slow
 AI_MAX_TOKENS = int(os.getenv("AI_MAX_TOKENS") or 1500)
 AI_REASONING_EFFORT = os.getenv("AI_REASONING_EFFORT", "")
+# Gemma on Cloudflare "thinks" first and uses up AI_MAX_TOKENS before it answers
+AI_DISABLE_THINKING = os.getenv("AI_DISABLE_THINKING", "0") == "1"
 
 # --- Internationalization -------------------------------------------------------
 LANGUAGE_CODE = "fa"

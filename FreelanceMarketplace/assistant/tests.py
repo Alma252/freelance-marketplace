@@ -224,12 +224,14 @@ class AnswerTextTests(SimpleTestCase):
         self.assertIn("<ul><li>یک</li><li>دو</li></ul><p>پایان</p>", html)
 
 
-@override_settings(AI_BASE_URL="http://ai.test/v1", AI_API_KEY="secret", AI_MODEL="m")
+@override_settings(AI_BASE_URL="http://ai.test/v1", AI_API_KEY="secret", AI_MODEL="m",
+                   AI_DISABLE_THINKING=False)
 class ClientTests(SimpleTestCase):
     MESSAGES = [{"role": "user", "content": "سلام"}]
 
-    def complete(self, *, content=None, error=None, schema=None):
-        body = json.dumps({"choices": [{"message": {"content": content}}]}).encode()
+    def complete(self, *, content=None, error=None, schema=None, finish_reason="stop"):
+        choice = {"message": {"content": content}, "finish_reason": finish_reason}
+        body = json.dumps({"choices": [choice]}).encode()
         with mock.patch(
             "assistant.client.urlopen", side_effect=error, return_value=BytesIO(body)
         ) as self.urlopen:
@@ -253,6 +255,18 @@ class ClientTests(SimpleTestCase):
                 self.assertNotIn("secret", str(caught.exception))
         with self.assertRaises(AIError):
             self.complete(content="")
+
+    def test_thinking_can_be_switched_off(self):
+        self.complete(content="x")
+        self.assertNotIn("chat_template_kwargs", json.loads(self.urlopen.call_args.args[0].data))
+        with override_settings(AI_DISABLE_THINKING=True):
+            self.complete(content="x")
+        sent = json.loads(self.urlopen.call_args.args[0].data)
+        self.assertEqual(sent["chat_template_kwargs"], {"enable_thinking": False})
+
+    def test_answer_that_was_cut_off_is_refused(self):
+        with self.assertLogs("assistant.client", "WARNING"), self.assertRaises(AIError):
+            self.complete(content="نیمه", finish_reason="length")
 
     @override_settings(AI_BASE_URL="")
     def test_switched_off(self):
