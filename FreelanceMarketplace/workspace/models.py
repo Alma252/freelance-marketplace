@@ -4,8 +4,45 @@ from django.db import models
 from projects.models import Project
 
 
+class Conversation(models.Model):
+    """
+    Private conversation between a project's employer and ONE freelancer who sent a
+    proposal. It starts before the contract and continues in the workspace.
+    """
+
+    id = models.BigAutoField(primary_key=True)
+    project = models.ForeignKey(
+        Project,
+        on_delete=models.DO_NOTHING,
+        db_column="project_id",
+        related_name="conversations",
+    )
+    freelancer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.DO_NOTHING,
+        db_column="freelancer_id",
+        related_name="conversations",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        managed = False
+        db_table = "conversations"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.freelancer_id} @ {self.project_id}"
+
+
 class Message(models.Model):
     id = models.BigAutoField(primary_key=True)
+    conversation = models.ForeignKey(
+        Conversation,
+        on_delete=models.DO_NOTHING,
+        db_column="conversation_id",
+        related_name="messages",
+    )
+    # always the project of the conversation (composite foreign key in migration 008)
     project = models.ForeignKey(
         Project,
         on_delete=models.DO_NOTHING,

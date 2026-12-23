@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load static humanize %}
+{% block title %}قرارداد پیشنهادی: {{ project.title }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/workspace.css' %}">{% endblock %}
+
+{% block content %}
+<div class="ws">
+  <nav class="ws-crumbs" aria-label="مسیر">
+    {% if is_employer %}
+      <a href="{% url 'proposals:review' project.pk %}">پیشنهادهای دریافتی</a>
+    {% else %}
+      <a href="{% url 'proposals:mine' %}">پیشنهادهای من</a>
+    {% endif %}
+    <span aria-hidden="true">‹</span>
+    <span>قرارداد پیشنهادی</span>
+  </nav>
+
+  <div class="ws-grid">
+    <section class="ws-card ws-stack">
+      <div>
+        <h1 class="ws-card__title">قرارداد پیشنهادی برای «{{ project.title }}»</h1>
+        <div class="ws-head__meta">
+          <span class="ws-pill ws-pill--{{ offer.status }}">{{ offer.get_status_display }}</span>
+          <small>ارسال: {{ offer.created_at|date:"Y/m/d H:i" }}{% if offer.responded_at %} · پاسخ: {{ offer.responded_at|date:"Y/m/d H:i" }}{% endif %}</small>
+        </div>
+      </div>
+
+      <dl class="ws-dl">
+        <div><dt>{% if project.pricing_type == "hourly" %}نرخ ساعتی{% else %}مبلغ کل{% endif %}</dt><dd>{{ offer.amount|floatformat:0|intcomma:False }} تومان</dd></div>
+        {% if offer.duration_days %}<div><dt>زمان انجام</dt><dd>{{ offer.duration_days }} روز از زمان پذیرش</dd></div>{% endif %}
+      </dl>
+
+      <div>
+        <h2 class="ws-card__title">شرایط و توضیحات</h2>
+        <p class="ws-prose">{{ offer.terms|linebreaksbr }}</p>
+      </div>
+
+      {% if is_pending %}
+        <div class="ws-actions">
+          {% if is_employer %}
+            <form method="post" action="{% url 'proposals:offer_withdraw' offer.pk %}"
+                  onsubmit="return confirm('این قرارداد پس گرفته شود؟');">
+              {% csrf_token %}
+              <button type="submit" class="ws-btn ws-btn--danger">پس‌گرفتن قرارداد</button>
+            </form>
+          {% else %}
+            <form method="post" action="{% url 'proposals:offer_accept' offer.pk %}"
+                  onsubmit="return confirm('با این شرایط موافقید؟ با پذیرش، قرارداد ثبت و پروژه شروع می‌شود.');">
+              {% csrf_token %}
+              <button type="submit" class="ws-btn ws-btn--primary">پذیرش و شروع همکاری</button>
+            </form>
+            <form method="post" action="{% url 'proposals:offer_decline' offer.pk %}"
+                  onsubmit="return confirm('این قرارداد رد شود؟ پیشنهاد شما برای پروژه باز می‌ماند.');">
+              {% csrf_token %}
+              <button type="submit" class="ws-btn ws-btn--danger">رد قرارداد</button>
+            </form>
+          {% endif %}
+        </div>
+      {% elif offer.status == "accepted" %}
+        <div class="ws-actions">
+          <a class="ws-btn ws-btn--primary" href="{% url 'workspace:detail' project.pk %}">ورود به فضای کاری</a>
+        </div>
+      {% elif offer.status == "voided" %}
+        <p class="ws-hint">این قرارداد نامعتبر شده است، چون پیشنهاد مربوط به آن دیگر در انتظار بررسی نیست.</p>
+      {% endif %}
+    </section>
+
+    <aside class="ws-aside">
+      <section class="ws-card">
+        <h2 class="ws-card__title">طرفین</h2>
+        <div class="ws-party">
+          {% include "workspace/_avatar.html" with u=project.employer %}
+          <div><a class="ws-party__name" href="{% url 'profiles:public' project.employer_id %}">{{ project.employer.first_name }} {{ project.employer.last_name }}</a><small>کارفرما</small></div>
+        </div>
+        <div class="ws-party">
+          {% include "workspace/_avatar.html" with u=proposal.freelancer %}
+          <div><a class="ws-party__name" href="{% url 'profiles:public' proposal.freelancer_id %}">{{ proposal.freelancer.first_name }} {{ proposal.freelancer.last_name }}</a><small>فریلنسر</small></div>
+        </div>
+        {% if conversation %}<a class="ws-btn" style="margin-top:12px" href="{% url 'workspace:conversation' conversation.pk %}">گفتگو</a>{% endif %}
+      </section>
+      <section class="ws-card">
+        <h2 class="ws-card__title">پیشنهاد اولیه</h2>
+        <dl class="ws-dl">
+          <div><dt>{% if project.pricing_type == "hourly" %}نرخ ساعتی{% else %}مبلغ{% endif %}</dt><dd>{{ proposal.amount|floatformat:0|intcomma:False }} تومان</dd></div>
+          {% if proposal.estimated_days %}<div><dt>زمان تخمینی</dt><dd>{{ proposal.estimated_days }} روز</dd></div>{% endif %}
+          <div><dt>وضعیت</dt><dd><span class="ws-pill ws-pill--{{ proposal.status }}">{{ proposal.get_status_display }}</span></dd></div>
+        </dl>
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}

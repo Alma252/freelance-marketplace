@@ -1,47 +1,110 @@
 {% extends "base.html" %}
+{% load static humanize %}
 {% block title %}پیشنهادهای دریافتی{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/workspace.css' %}">{% endblock %}
+
 {% block content %}
-<div class="page-head">
-  <h1>پیشنهادهای «{{ project.title }}»</h1>
-  <span class="badge">{{ project.get_status_display }}</span>
-</div>
+<div class="ws">
+  <nav class="ws-crumbs" aria-label="مسیر">
+    <a href="{% url 'projects:mine' %}">پروژه‌های من</a>
+    <span aria-hidden="true">‹</span>
+    <span>پیشنهادهای دریافتی</span>
+  </nav>
 
-{% for p in proposals %}
-  <article class="card project-card">
-    <h2>{{ p.freelancer.first_name }} {{ p.freelancer.last_name }}</h2>
-    {% if p.profile_obj and p.profile_obj.professional_title %}
-      <p class="meta">{{ p.profile_obj.professional_title }}</p>
-    {% endif %}
-    <p>
-      {% for s in p.skill_list %}<span class="tag tag-skill">{{ s.name }}</span>{% empty %}<span class="meta">مهارتی ثبت نشده</span>{% endfor %}
-    </p>
-    <p class="meta">
-      <span class="badge badge-{{ p.status }}">{{ p.get_status_display }}</span>
-      {% if project.pricing_type == "hourly" %}نرخ{% else %}مبلغ{% endif %}:
-      {{ p.amount|floatformat:"0g" }} تومان
-      {% if p.estimated_days %}· {{ p.estimated_days }} روز{% endif %}
-      {% if p.estimated_hours %}· {{ p.estimated_hours|floatformat:"-2" }} ساعت{% endif %}
-      · {{ p.created_at|date:"Y/m/d" }}
-    </p>
-    <p style="white-space: pre-line">{{ p.cover_letter }}</p>
-
-    {% if p.status == "pending" and project.status == "open" %}
-      <div class="form-actions">
-        <form method="post" action="{% url 'proposals:accept' p.pk %}" class="inline-form"
-              onsubmit="return confirm('این پیشنهاد پذیرفته شود؟ بقیه‌ی پیشنهادهای در انتظار رد می‌شوند.');">
-          {% csrf_token %}
-          <button type="submit" class="btn">پذیرش</button>
-        </form>
-        <form method="post" action="{% url 'proposals:reject' p.pk %}" class="inline-form">
-          {% csrf_token %}
-          <button type="submit" class="btn btn-secondary">رد</button>
-        </form>
+  <header class="ws-card ws-head">
+    <div class="ws-head__top">
+      <div>
+        <h1>پیشنهادهای «{{ project.title }}»</h1>
+        <div class="ws-head__meta">
+          <span class="ws-pill ws-pill--{{ project.status }}">{{ project.get_status_display }}</span>
+          <span class="ws-chip">{{ project.get_pricing_type_display }}: {{ project.budget|floatformat:0|intcomma:False }} تومان</span>
+          <a href="{% url 'projects:detail' project.pk %}">آگهی پروژه</a>
+        </div>
       </div>
-    {% endif %}
-  </article>
-{% empty %}
-  <div class="card empty-state"><p>هنوز پیشنهادی دریافت نکرده‌اید.</p></div>
-{% endfor %}
+    </div>
+  </header>
 
-<p><a href="{% url 'projects:mine' %}">← پروژه‌های من</a></p>
+  <nav class="ws-tabs" aria-label="فیلتر پیشنهادها">
+    <a class="ws-tab" href="{% url 'proposals:review' project.pk %}" {% if not shortlist_only %}aria-current="page"{% endif %}>همه ({{ total }})</a>
+    <a class="ws-tab" href="?show=shortlist" {% if shortlist_only %}aria-current="page"{% endif %}>★ فهرست منتخب ({{ shortlist_count }})</a>
+  </nav>
+
+  <div class="ws-stack">
+    {% for p in proposals %}
+      <article class="ws-card ws-proposal{% if p.shortlisted_at %} is-shortlisted{% endif %}">
+        <div class="ws-proposal__head">
+          {% include "workspace/_avatar.html" with u=p.freelancer size="lg" %}
+          <div class="ws-proposal__who">
+            <a class="ws-party__name" href="{% url 'profiles:public' p.freelancer_id %}">{{ p.freelancer.first_name }} {{ p.freelancer.last_name }}</a>
+            {% if p.profile_obj.professional_title %}<small>{{ p.profile_obj.professional_title }}</small>{% endif %}
+            <small>
+              {% if p.rating %}★ {{ p.rating.average|floatformat:1 }} ({{ p.rating.count }} نظر){% else %}هنوز نظری ندارد{% endif %}
+              · {{ p.created_at|date:"Y/m/d" }}
+            </small>
+          </div>
+          <div class="ws-proposal__price">
+            <strong>{{ p.amount|floatformat:0|intcomma:False }}</strong>
+            <small>تومان{% if project.pricing_type == "hourly" %} / ساعت{% endif %}</small>
+            {% if p.estimated_days %}<small>{{ p.estimated_days }} روز{% if p.estimated_hours %} · {{ p.estimated_hours|floatformat:"-2" }} ساعت{% endif %}</small>{% endif %}
+          </div>
+        </div>
+
+        <div class="ws-head__meta">
+          <span class="ws-pill ws-pill--{{ p.status }}">{{ p.get_status_display }}</span>
+          {% if p.last_offer %}
+            <a href="{% url 'proposals:offer' p.last_offer.pk %}">قرارداد پیشنهادی: {{ p.last_offer.get_status_display }}</a>
+          {% endif %}
+        </div>
+
+        {% if p.skill_list %}
+          <div class="ws-tags">{% for s in p.skill_list %}<span class="ws-tag">{{ s.name }}</span>{% endfor %}</div>
+        {% endif %}
+
+        <p class="ws-prose ws-proposal__letter">{{ p.cover_letter|linebreaksbr }}</p>
+
+        <div class="ws-actions">
+          {% if p.can_decide %}
+            {% if p.last_offer.status == "pending" %}
+              <a class="ws-btn ws-btn--primary" href="{% url 'proposals:offer' p.last_offer.pk %}">مشاهده‌ی قرارداد پیشنهادی</a>
+            {% else %}
+              <a class="ws-btn ws-btn--primary" href="{% url 'proposals:offer_create' p.pk %}">ارسال قرارداد</a>
+            {% endif %}
+          {% elif p.status == "accepted" %}
+            <a class="ws-btn ws-btn--primary" href="{% url 'workspace:detail' project.pk %}">ورود به فضای کاری</a>
+          {% endif %}
+
+          {% if p.conversation_id %}
+            <a class="ws-btn" href="{% url 'workspace:conversation' p.conversation_id %}">گفتگو</a>
+          {% elif p.can_decide %}
+            <form method="post" action="{% url 'proposals:conversation_start' p.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="ws-btn">شروع گفتگو</button>
+            </form>
+          {% endif %}
+
+          {% if p.can_decide %}
+            <form method="post" action="{% url 'proposals:shortlist' p.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="shortlisted" value="{% if p.shortlisted_at %}0{% else %}1{% endif %}">
+              <button type="submit" class="ws-btn">{% if p.shortlisted_at %}★ حذف از منتخب{% else %}☆ افزودن به منتخب{% endif %}</button>
+            </form>
+            <form method="post" action="{% url 'proposals:reject' p.pk %}"
+                  onsubmit="return confirm('این پیشنهاد رد شود؟ این کار قابل بازگشت نیست.');">
+              {% csrf_token %}
+              <button type="submit" class="ws-btn ws-btn--danger">رد پیشنهاد</button>
+            </form>
+          {% endif %}
+        </div>
+      </article>
+    {% empty %}
+      <div class="ws-card ws-empty">
+        {% if shortlist_only %}
+          <p>هنوز کسی را به فهرست منتخب اضافه نکرده‌اید.</p>
+        {% else %}
+          <p>هنوز پیشنهادی دریافت نکرده‌اید.</p>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</div>
 {% endblock %}

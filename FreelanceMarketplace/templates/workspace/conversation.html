@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load static humanize %}
+{% block title %}گفتگو با {{ chat_with.first_name }} {{ chat_with.last_name }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/workspace.css' %}">{% endblock %}
+{% block extra_js %}<script src="{% static 'js/workspace.js' %}" defer></script>{% endblock %}
+
+{% block content %}
+<div class="ws">
+  <nav class="ws-crumbs" aria-label="مسیر">
+    <a href="{% url 'workspace:conversations' %}">پیام‌ها</a>
+    <span aria-hidden="true">‹</span>
+    <span>{{ project.title }}</span>
+  </nav>
+
+  <div class="ws-grid">
+    <div id="messages">{% include "workspace/_chat.html" %}</div>
+
+    <aside class="ws-aside">
+      <section class="ws-card">
+        <h2 class="ws-card__title">درباره‌ی این گفتگو</h2>
+        <dl class="ws-dl">
+          <div><dt>پروژه</dt><dd><a href="{% url 'projects:detail' project.pk %}">{{ project.title }}</a></dd></div>
+          <div><dt>وضعیت پروژه</dt><dd><span class="ws-pill ws-pill--{{ project.status }}">{{ project.get_status_display }}</span></dd></div>
+          <div><dt>{% if project.pricing_type == "hourly" %}نرخ پیشنهادی{% else %}مبلغ پیشنهادی{% endif %}</dt><dd>{{ proposal.amount|floatformat:0|intcomma:False }} تومان</dd></div>
+          <div><dt>وضعیت پیشنهاد</dt><dd><span class="ws-pill ws-pill--{{ proposal.status }}">{{ proposal.get_status_display }}</span></dd></div>
+        </dl>
+        <div class="ws-actions" style="margin-top:16px">
+          {% if has_workspace %}
+            <a class="ws-btn ws-btn--primary" href="{% url 'workspace:detail' project.pk %}">فضای کاری</a>
+          {% elif pending_offer %}
+            <a class="ws-btn ws-btn--primary" href="{% url 'proposals:offer' pending_offer.pk %}">{% if is_employer %}قرارداد ارسال‌شده{% else %}بررسی قرارداد{% endif %}</a>
+          {% elif is_employer and can_decide %}
+            <a class="ws-btn ws-btn--primary" href="{% url 'proposals:offer_create' proposal.pk %}">ارسال قرارداد</a>
+          {% endif %}
+          <a class="ws-btn" href="{% url 'profiles:public' chat_with.pk %}">مشاهده‌ی پروفایل</a>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}

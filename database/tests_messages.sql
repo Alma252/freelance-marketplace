@@ -16,7 +16,7 @@ $$;
 
 DO $$
 DECLARE
-    emp bigint; fl bigint; other bigint; p bigint; pr bigint; m bigint;
+    emp bigint; fl bigint; other bigint; p bigint; pr bigint; pr2 bigint; c bigint; c2 bigint; m bigint;
 BEGIN
     INSERT INTO users (first_name, last_name, email, password_hash)
     VALUES ('T', 'Emp', 'ms_emp@example.com', repeat('x', 30)) RETURNING id INTO emp;
@@ -28,25 +28,41 @@ BEGIN
     INSERT INTO projects (employer_id, title, description, pricing_type, budget, status)
     VALUES (emp, 'ms', 'd', 'fixed', 100, 'open') RETURNING id INTO p;
 
-    -- no accepted proposal yet -> no workspace -> no messages
+    -- no proposal yet -> no conversation
     PERFORM pg_temp.expect_fail(format(
-        'INSERT INTO messages (project_id, sender_id, body) VALUES (%s, %s, %L)', p, emp, 'hi'));
+        'INSERT INTO conversations (project_id, freelancer_id) VALUES (%s, %s)', p, fl));
 
     INSERT INTO proposals (project_id, freelancer_id, amount, cover_letter, estimated_days)
     VALUES (p, fl, 100, 'x', 3) RETURNING id INTO pr;
+    INSERT INTO proposals (project_id, freelancer_id, amount, cover_letter, estimated_days)
+    VALUES (p, other, 90, 'y', 3) RETURNING id INTO pr2;
+    INSERT INTO conversations (project_id, freelancer_id) VALUES (p, fl) RETURNING id INTO c;
+    INSERT INTO conversations (project_id, freelancer_id) VALUES (p, other) RETURNING id INTO c2;
+
+    -- before the contract: both conversations are open, and the project does not change
+    INSERT INTO messages (conversation_id, project_id, sender_id, body) VALUES (c, p, emp, 'interview?');
+    INSERT INTO messages (conversation_id, project_id, sender_id, body) VALUES (c2, p, other, 'hi');
+    IF (SELECT status FROM projects WHERE id = p) <> 'open' THEN
+        RAISE EXCEPTION 'talking must not change the project';
+    END IF;
+
     UPDATE proposals SET status = 'accepted' WHERE id = pr;
 
+    -- the rejected freelancer keeps the history but can no longer write
+    PERFORM pg_temp.expect_fail(format(
+        'INSERT INTO messages (conversation_id, project_id, sender_id, body) VALUES (%s, %s, %s, %L)', c2, p, other, 'x'));
+
     -- both participants can write
-    INSERT INTO messages (project_id, sender_id, body) VALUES (p, emp, 'hello') RETURNING id INTO m;
-    INSERT INTO messages (project_id, sender_id, body) VALUES (p, fl, 'hi back');
+    INSERT INTO messages (conversation_id, project_id, sender_id, body) VALUES (c, p, emp, 'hello') RETURNING id INTO m;
+    INSERT INTO messages (conversation_id, project_id, sender_id, body) VALUES (c, p, fl, 'hi back');
 
     -- outsider, blank body, too long
     PERFORM pg_temp.expect_fail(format(
-        'INSERT INTO messages (project_id, sender_id, body) VALUES (%s, %s, %L)', p, other, 'x'));
+        'INSERT INTO messages (conversation_id, project_id, sender_id, body) VALUES (%s, %s, %s, %L)', c, p, other, 'x'));
     PERFORM pg_temp.expect_fail(format(
-        'INSERT INTO messages (project_id, sender_id, body) VALUES (%s, %s, %L)', p, emp, '   '));
+        'INSERT INTO messages (conversation_id, project_id, sender_id, body) VALUES (%s, %s, %s, %L)', c, p, emp, '   '));
     PERFORM pg_temp.expect_fail(format(
-        'INSERT INTO messages (project_id, sender_id, body) VALUES (%s, %s, %L)', p, emp, repeat('a', 2001)));
+        'INSERT INTO messages (conversation_id, project_id, sender_id, body) VALUES (%s, %s, %s, %L)', c, p, emp, repeat('a', 2001)));
 
     -- immutability
     PERFORM pg_temp.expect_fail(format('UPDATE messages SET body = ''edited'' WHERE id = %s', m));
@@ -59,10 +75,10 @@ BEGIN
 
     -- still allowed while submitted, closed once completed
     UPDATE projects SET status = 'submitted' WHERE id = p;
-    INSERT INTO messages (project_id, sender_id, body) VALUES (p, emp, 'still open');
+    INSERT INTO messages (conversation_id, project_id, sender_id, body) VALUES (c, p, emp, 'still open');
     UPDATE projects SET status = 'completed' WHERE id = p;
     PERFORM pg_temp.expect_fail(format(
-        'INSERT INTO messages (project_id, sender_id, body) VALUES (%s, %s, %L)', p, emp, 'too late'));
+        'INSERT INTO messages (conversation_id, project_id, sender_id, body) VALUES (%s, %s, %s, %L)', c, p, emp, 'too late'));
 
     RAISE NOTICE 'messages tests passed';
 END;

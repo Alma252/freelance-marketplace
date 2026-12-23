@@ -43,3 +43,42 @@ class ProposalForm(forms.Form):
         if not text:
             raise forms.ValidationError("توضیحات نمی‌تواند خالی باشد.")
         return text
+
+
+class OfferForm(forms.Form):
+    """The final terms of a contract (CharField strips, so blank terms are refused)."""
+
+    amount = forms.DecimalField(
+        label="مبلغ توافق‌شده (تومان)",
+        max_digits=12,
+        decimal_places=2,
+        min_value=Decimal("0.01"),
+        error_messages={
+            "required": "مبلغ را وارد کنید.",
+            "min_value": "مبلغ باید بزرگ‌تر از صفر باشد.",
+        },
+    )
+    duration_days = forms.IntegerField(
+        label="زمان انجام پروژه (روز)",
+        min_value=1,
+        max_value=3650,
+        error_messages={
+            "required": "زمان انجام پروژه را وارد کنید.",
+            "min_value": "زمان باید حداقل یک روز باشد.",
+            "max_value": "زمان نباید بیشتر از ۳۶۵۰ روز باشد.",
+        },
+    )
+    terms = forms.CharField(
+        label="شرایط و توضیحات قرارداد",
+        max_length=5000,
+        widget=forms.Textarea(attrs={"rows": 8}),
+        error_messages={
+            "required": "شرایط قرارداد را بنویسید.",
+            "max_length": "شرایط قرارداد نباید بیشتر از ۵۰۰۰ کاراکتر باشد.",
+        },
+    )
+
+    def __init__(self, *args, project, **kwargs):
+        super().__init__(*args, **kwargs)
+        if project.pricing_type == "hourly":
+            self.fields["amount"].label = "نرخ ساعتی توافق‌شده (تومان)"

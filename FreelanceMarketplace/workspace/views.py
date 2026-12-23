@@ -1,8 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, SuspiciousFileOperation
-from django.core.paginator import Paginator
-from django.db import DatabaseError, transaction
+from django.db import DatabaseError
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -14,7 +13,6 @@ from projects.lifecycle import (
     DELIVERABLE_STATUSES,
     EMPLOYER,
     FREELANCER,
-    MESSAGING_STATUSES,
     LifecycleError,
     allowed_targets,
     transition_project,
@@ -22,6 +20,14 @@ from projects.lifecycle import (
 from projects.models import Project
 
 from .access import workspace_access_required
+from .conversations import (
+    MessagingError,
+    can_write,
+    chat_context,
+    conversation_proposal,
+    get_conversation,
+    send_message,
+)
 from .deliveries import DeliveryError, approve_delivery, request_revision, submit_delivery
 from .forms import (
     ALLOWED_DELIVERY_EXTENSIONS,
@@ -30,12 +36,18 @@ from .forms import (
     RevisionForm,
     max_delivery_file_size,
 )
-from .models import Delivery, Message, RevisionRequest
-from .services import mark_read, party_projects, unread_by_project
+from .models import Conversation, Delivery, RevisionRequest
+from .services import party_projects, unread_by_project, user_conversations
 from .storage import private_storage
+from proposals.models import Contract, Offer, Proposal
 from reviews.services import review_context
 
-MESSAGES_PER_PAGE = 50
+
+def _workspace_conversation(ws):
+    conversation, _ = Conversation.objects.get_or_create(
+        project=ws.project, freelancer=ws.freelancer
+    )
+    return conversation
 
 
 @workspace_access_required()
@@ -45,18 +57,9 @@ def workspace_detail(request, project_id):
     project = ws.project
     targets = allowed_targets(project.status, ws.role)
 
-    # conversation: newest page first; older pages via ?page=N
-    paginator = Paginator(
-        Message.objects.filter(project=project).select_related("sender"),
-        MESSAGES_PER_PAGE,
-    )
-    page = paginator.get_page(request.GET.get("page") or paginator.num_pages)
-    chat_messages = list(page.object_list)
-
-    # messages from the other party that this page view makes "read"
-    new_ids = {m.pk for m in chat_messages if m.sender_id != user.pk and m.read_at is None}
-    if new_ids:
-        mark_read(new_ids)
+    # the same conversation the two parties had before the contract
+    conversation = _workspace_conversation(ws)
+    contract = Contract.objects.select_related("offer").filter(project=project).first()
 
     # deliveries (newest version first) with their revision request, if any
     deliveries = list(
@@ -76,11 +79,11 @@ def workspace_detail(request, project_id):
             "freelancer": ws.freelancer,
             "proposal": ws.proposal,
             "can_cancel": Project.Status.CANCELLED in targets,
-            "chat_messages": chat_messages,
-            "page": page,
-            "new_ids": new_ids,
-            "can_message": project.status in MESSAGING_STATUSES,
-            "message_form": MessageForm(),
+            "contract": contract,
+            **chat_context(conversation, user, request.GET.get("page")),
+            "chat_with": ws.other_party,
+            "can_message": can_write(project, ws.proposal),
+            "send_url": reverse("workspace:message_send", args=[project.pk]),
             "deliveries": deliveries,
             "pending_delivery": pending_delivery,
             "can_deliver": ws.role == FREELANCER and project.status in DELIVERABLE_STATUSES,
@@ -110,29 +113,81 @@ def workspace_cancel(request, project_id):
 
 
 # ------------------------------------------------------------------ messages
-@require_POST
-@workspace_access_required()
-@rate_limit("message", 30, 60, key_func=lambda r: str(r.user.pk))
-def message_send(request, project_id):
-    back = reverse("workspace:detail", args=[project_id]) + "#messages"
+def _send(request, conversation):
     form = MessageForm(request.POST)
     if not form.is_valid():
         messages.error(request, form.errors["body"][0])
-        return redirect(back)
+        return
     try:
-        with transaction.atomic():
-            project = Project.objects.select_for_update().get(pk=project_id)
-            if project.status not in MESSAGING_STATUSES:
-                messages.error(request, "در این وضعیت پروژه امکان ارسال پیام وجود ندارد.")
-                return redirect(back)
-            Message.objects.create(
-                project=project,
-                sender=request.user,
-                body=form.cleaned_data["body"],
-            )
+        send_message(conversation, request.user, form.cleaned_data["body"])
+    except MessagingError as e:
+        messages.error(request, str(e))
     except DatabaseError:
         messages.error(request, "ارسال پیام ناموفق بود. دوباره تلاش کنید.")
-    return redirect(back)
+
+
+message_rate_limit = rate_limit("message", 30, 60, key_func=lambda r: str(r.user.pk))
+
+
+@require_POST
+@workspace_access_required()
+@message_rate_limit
+def message_send(request, project_id):
+    _send(request, _workspace_conversation(request.workspace))
+    return redirect(reverse("workspace:detail", args=[project_id]) + "#messages")
+
+
+@login_required
+def conversation_list(request):
+    if is_admin(request.user):
+        raise PermissionDenied("مدیر به گفتگوهای خصوصی دسترسی ندارد.")
+    conversations = list(user_conversations(request.user))
+    labels = dict(Proposal.Status.choices)
+    for c in conversations:
+        c.is_employer = c.project.employer_id == request.user.pk
+        c.other_party = c.freelancer if c.is_employer else c.project.employer
+        c.proposal_label = labels.get(c.proposal_status, "")
+    return render(
+        request, "workspace/conversation_list.html", {"conversations": conversations}
+    )
+
+
+@login_required
+def conversation_detail(request, pk):
+    conversation = get_conversation(request.user, pk)
+    project = conversation.project
+    proposal = conversation_proposal(conversation)
+    is_employer = project.employer_id == request.user.pk
+    return render(
+        request,
+        "workspace/conversation.html",
+        {
+            "conversation": conversation,
+            "project": project,
+            "proposal": proposal,
+            "is_employer": is_employer,
+            **chat_context(conversation, request.user, request.GET.get("page")),
+            "chat_with": conversation.freelancer if is_employer else project.employer,
+            "can_message": can_write(project, proposal),
+            "send_url": reverse("workspace:conversation_send", args=[conversation.pk]),
+            "pending_offer": Offer.objects.filter(
+                proposal=proposal, status=Offer.Status.PENDING
+            ).first(),
+            "can_decide": (
+                project.status == Project.Status.OPEN
+                and proposal.status == Proposal.Status.PENDING
+            ),
+            "has_workspace": proposal.status == Proposal.Status.ACCEPTED,
+        },
+    )
+
+
+@require_POST
+@login_required
+@message_rate_limit
+def conversation_send(request, pk):
+    _send(request, get_conversation(request.user, pk))
+    return redirect("workspace:conversation", pk=pk)
 
 
 # ---------------------------------------------------------------- deliveries

@@ -74,6 +74,8 @@
       initial = root.dataset.defaultTab || "overview";
     }
     showTab(initial, false);
+  } else {
+    scrollChat();  // conversation page: the chat is always visible
   }
 
   /* --------------------------------------------------------- composer */

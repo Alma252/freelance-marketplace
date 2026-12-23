@@ -5,6 +5,9 @@ from . import views
 app_name = "workspace"
 
 urlpatterns = [
+    path("messages/", views.conversation_list, name="conversations"),
+    path("messages/<int:pk>/", views.conversation_detail, name="conversation"),
+    path("messages/<int:pk>/send/", views.conversation_send, name="conversation_send"),
     path("workspaces/", views.workspace_list, name="list"),
     path("projects/<int:project_id>/workspace/", views.workspace_detail, name="detail"),
     path("projects/<int:project_id>/workspace/cancel/", views.workspace_cancel, name="cancel"),

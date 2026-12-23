@@ -74,8 +74,12 @@
                             </li>
 
                             <li>
-                                <a href="{% url 'workspace:list' %}">
-                                    فضاهای کاری
+                                <a href="{% url 'workspace:list' %}">فضاهای کاری</a>
+                            </li>
+
+                            <li>
+                                <a href="{% url 'workspace:conversations' %}">
+                                    پیام‌ها
 
                                     {% if unread_message_count %}
                                         <span class="nav-badge">
