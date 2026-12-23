@@ -1,38 +1,69 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}جست‌وجوی پروژه‌ها{% endblock %}
 {% block body_class %}page-projects{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/projects.css' %}">{% endblock %}
 
 {% block content %}
-<div class="container projects-page">
+<div class="projects-page">
 
-  <header class="projects-header">
-    <div class="projects-heading">
-      <div>
-        <span class="projects-eyebrow">بازار کار فریلنسری</span>
-        <h1>جست‌وجوی پروژه‌ها</h1>
-        <p>فرصت‌های کاری را بررسی کنید و پروژه متناسب با تخصصتان را پیدا کنید.</p>
+  <section class="projects-hero">
+    <div class="projects-hero__bg" aria-hidden="true"></div>
+    <div class="projects-hero__inner">
+      <span class="projects-eyebrow">بازار کار فریلنسری</span>
+      <h1>پروژه‌ی بعدی‌ات را <span class="accent">پیدا کن</span></h1>
+      <p class="projects-hero__lead">
+        بین پروژه‌های باز جست‌وجو کن، فیلترها را دقیق کن و روی بهترین فرصت پیشنهاد بده.
+      </p>
+
+      <div class="projects-search autocomplete">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+
+        <input type="search" id="q" name="q" form="filter-form"
+               value="{{ q }}"
+               placeholder="عنوان یا مهارت موردنظر را جست‌وجو کنید..."
+               aria-label="جست‌وجوی پروژه" autocomplete="off"
+               role="combobox" aria-expanded="false"
+               aria-controls="suggest-box">
+
+        <button type="submit" form="filter-form" class="search-submit">جست‌وجو</button>
+        <ul id="suggest-box" class="suggest-box" role="listbox" hidden></ul>
       </div>
+
+      {% if categories %}
+        <div class="projects-hero__tags">
+          <span>محبوب:</span>
+          {% for c in categories|slice:":6" %}
+            <a href="?category={{ c.id }}">{{ c.title }}</a>
+          {% endfor %}
+          <span class="projects-hero__stat"><strong>{{ total }}</strong> پروژه‌ی باز</span>
+        </div>
+      {% endif %}
     </div>
 
-    <div class="projects-search autocomplete">
-      <svg viewBox="0 0 24 24" width="23" height="23" fill="none"
-           stroke="currentColor" stroke-width="2" stroke-linecap="round"
-           aria-hidden="true">
-        <circle cx="11" cy="11" r="7" />
-        <path d="m20 20-3.5-3.5" />
-      </svg>
-
-      <input type="search" id="q" name="q" form="filter-form"
-             value="{{ q }}"
-             placeholder="عنوان یا مهارت موردنظر را جست‌وجو کنید..."
-             aria-label="جست‌وجوی پروژه" autocomplete="off"
-             role="combobox" aria-expanded="false"
-             aria-controls="suggest-box">
-
-      <button type="submit" form="filter-form" class="search-submit">جست‌وجو</button>
-      <ul id="suggest-box" class="suggest-box" role="listbox" hidden></ul>
+    <div class="projects-hero__art" aria-hidden="true">
+      <div class="hero-card hero-card--back"></div>
+      <div class="hero-card hero-card--front">
+        <div class="hero-card__top">
+          <span class="hero-card__live"></span>
+          <span class="hero-card__chip">توسعه‌ی وب</span>
+          <span class="hero-card__time">۳ دقیقه پیش</span>
+        </div>
+        <p class="hero-card__title">طراحی فروشگاه اینترنتی با جنگو</p>
+        <div class="hero-card__skills"><i></i><i></i><i></i></div>
+        <div class="hero-card__foot">
+          <span class="hero-card__price">۱۲٬۵۰۰٬۰۰۰ تومان</span>
+          <span class="hero-card__avatar">س</span>
+        </div>
+      </div>
+      <span class="hero-card__ping hero-card__ping--a"></span>
+      <span class="hero-card__ping hero-card__ping--b"></span>
     </div>
-  </header>
+  </section>
 
   <div class="projects-layout">
 
@@ -45,59 +76,77 @@
 
       <div class="filter-panel" id="filter-panel">
         <div class="filter-heading">
-          <h2>فیلترها</h2>
+          <div>
+            <h2>فیلترها</h2>
+            <span class="filter-heading__hint">نتیجه را دقیق‌تر کن</span>
+          </div>
           <a href="{% url 'projects:list' %}">حذف همه</a>
         </div>
 
         <form method="get" id="filter-form" action="{% url 'projects:list' %}">
 
           <section class="filter-group">
-            <h3>دسته‌بندی پروژه</h3>
-            <label class="filter-option">
-              <input type="radio" name="category" value=""
-                     {% if not selected_category %}checked{% endif %}>
-              <span>همه دسته‌بندی‌ها</span>
-            </label>
-            {% for c in categories %}
+            <h3>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              دسته‌بندی پروژه
+            </h3>
+            <div class="filter-list">
               <label class="filter-option">
-                <input type="radio" name="category" value="{{ c.id }}"
-                       {% if c.id == selected_category %}checked{% endif %}>
-                <span>{{ c.title }}</span>
+                <input type="radio" name="category" value=""
+                       {% if not selected_category %}checked{% endif %}>
+                <span>همه دسته‌بندی‌ها</span>
               </label>
-            {% endfor %}
+              {% for c in categories %}
+                <label class="filter-option">
+                  <input type="radio" name="category" value="{{ c.id }}"
+                         {% if c.id == selected_category %}checked{% endif %}>
+                  <span>{{ c.title }}</span>
+                </label>
+              {% endfor %}
+            </div>
           </section>
 
           <section class="filter-group">
-            <h3>نوع پرداخت</h3>
-            <label class="filter-option">
-              <input type="radio" name="pricing" value=""
-                     {% if not pricing %}checked{% endif %}>
-              <span>همه انواع پرداخت</span>
-            </label>
-            <label class="filter-option">
-              <input type="radio" name="pricing" value="fixed"
-                     {% if pricing == "fixed" %}checked{% endif %}>
-              <span>قیمت ثابت</span>
-            </label>
-            <label class="filter-option">
-              <input type="radio" name="pricing" value="hourly"
-                     {% if pricing == "hourly" %}checked{% endif %}>
-              <span>پرداخت ساعتی</span>
-            </label>
+            <h3>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+              نوع پرداخت
+            </h3>
+            <div class="filter-chips">
+              <label class="filter-chip">
+                <input type="radio" name="pricing" value=""
+                       {% if not pricing %}checked{% endif %}>
+                <span>همه</span>
+              </label>
+              <label class="filter-chip">
+                <input type="radio" name="pricing" value="fixed"
+                       {% if pricing == "fixed" %}checked{% endif %}>
+                <span>قیمت ثابت</span>
+              </label>
+              <label class="filter-chip">
+                <input type="radio" name="pricing" value="hourly"
+                       {% if pricing == "hourly" %}checked{% endif %}>
+                <span>پرداخت ساعتی</span>
+              </label>
+            </div>
           </section>
 
           <section class="filter-group">
-            <h3>محدوده بودجه (تومان)</h3>
+            <h3>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+              محدوده بودجه (تومان)
+            </h3>
             <div class="budget-inputs">
               <input type="number" min="0" step="1" name="budget_min"
                      value="{{ budget_min }}" placeholder="حداقل"
                      aria-label="حداقل بودجه">
+              <span>تا</span>
               <input type="number" min="0" step="1" name="budget_max"
                      value="{{ budget_max }}" placeholder="حداکثر"
                      aria-label="حداکثر بودجه">
             </div>
           </section>
 
+          <button type="submit" class="filter-apply">اعمال فیلترها</button>
           <a href="{% url 'projects:list' %}" class="filter-reset">پاک کردن فیلترها</a>
         </form>
       </div>
@@ -331,8 +380,7 @@
     window.setTimeout(hideSuggestions, 120);
   });
 
-  // کلیک روی لینک‌های صفحه‌بندی را به‌صورت درخواست عادی انجام می‌دهیم؛
-  // بنابراین در صورت نبود JavaScript نیز صفحه‌بندی همچنان کار می‌کند.
+  // صفحه‌بندی با لینک معمولی انجام می‌شود و بدون JavaScript هم کار می‌کند.
 })();
 </script>
 {% endblock %}

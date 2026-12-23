@@ -4,38 +4,84 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/profile.css' %}">{% endblock %}
 
 {% block content %}
-<div class="pf">
+<div class="pf pf--public">
 
-  {# ------------------------------------------------------------- hero #}
-  <section class="pf-card pf-hero">
-    {% include "profiles/_avatar.html" with u=target p=profile size="xl" %}
-    <div class="pf-hero__info">
-      <h1>{{ target.first_name }} {{ target.last_name }}</h1>
-      {% if profile.professional_title %}<p class="pf-hero__title">{{ profile.professional_title }}</p>{% endif %}
-      <div class="pf-hero__meta">
-        {% if profile.location %}<span>{{ profile.location }}</span>{% endif %}
-        <span>عضو از {{ target.created_at|date:"Y/m/d" }}</span>
-        {% if profile %}<span class="pf-pill pf-pill--{{ profile.availability }}">{{ profile.get_availability_display }}</span>{% endif %}
-      </div>
-      <div class="pf-rating">
-        {% if rating.count %}
-          {% include "profiles/_stars.html" with n=rating.rounded %}
-          <strong>{{ rating.average|floatformat:1 }}</strong>
-          <small>({{ rating.count }} نظر)</small>
-        {% else %}
-          <small>هنوز نظری دریافت نکرده است</small>
-        {% endif %}
-      </div>
+  {# ------------------------------------------------------------- cover #}
+  <section class="pf-cover">
+    <div class="pf-cover__band" aria-hidden="true">
+      <span class="pf-cover__orb pf-cover__orb--1"></span>
+      <span class="pf-cover__orb pf-cover__orb--2"></span>
+      <span class="pf-cover__orb pf-cover__orb--3"></span>
     </div>
-    {% if is_me %}<a class="pf-btn" href="{% url 'profiles:me' %}">ویرایش پروفایل</a>{% endif %}
+    <div class="pf-cover__card">
+      <div class="pf-cover__avatar">
+        {% include "profiles/_avatar.html" with u=target p=profile size="xl" %}
+      </div>
+      <div class="pf-cover__info">
+        <div class="pf-cover__nameline">
+          <h1>{{ target.first_name }} {{ target.last_name }}</h1>
+          {% if profile %}<span class="pf-pill pf-pill--{{ profile.availability }}">{{ profile.get_availability_display }}</span>{% endif %}
+        </div>
+        {% if profile.professional_title %}<p class="pf-cover__title">{{ profile.professional_title }}</p>{% endif %}
+        <div class="pf-cover__meta">
+          {% if profile.location %}
+            <span class="pf-meta">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+              {{ profile.location }}
+            </span>
+          {% endif %}
+          <span class="pf-meta">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
+            عضو از {{ target.created_at|date:"Y/m/d" }}
+          </span>
+        </div>
+        <div class="pf-rating">
+          {% if rating.count %}
+            {% include "profiles/_stars.html" with n=rating.rounded %}
+            <strong>{{ rating.average|floatformat:1 }}</strong>
+            <small>({{ rating.count }} نظر)</small>
+          {% else %}
+            <small>هنوز نظری دریافت نکرده است</small>
+          {% endif %}
+        </div>
+      </div>
+      {% if is_me %}
+        <div class="pf-cover__actions">
+          <a class="pf-btn pf-btn--primary" href="{% url 'profiles:me' %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+            ویرایش پروفایل
+          </a>
+        </div>
+      {% endif %}
+    </div>
   </section>
 
   {# ------------------------------------------------------------ stats #}
   <div class="pf-stats">
-    <div class="pf-stat"><strong>{{ stats.as_freelancer }}</strong><small>پروژه‌ی تکمیل‌شده (فریلنسر)</small></div>
-    <div class="pf-stat"><strong>{{ stats.as_employer }}</strong><small>پروژه‌ی تکمیل‌شده (کارفرما)</small></div>
-    <div class="pf-stat"><strong>{% if rating.count %}{{ rating.average|floatformat:1 }}{% else %}—{% endif %}</strong><small>میانگین امتیاز</small></div>
-    <div class="pf-stat"><strong>{{ rating.count }}</strong><small>نظر دریافتی</small></div>
+    <div class="pf-stat pf-stat--icon">
+      <span class="pf-stat__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-4V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M2 12h20"/></svg>
+      </span>
+      <div class="pf-stat__body"><strong>{{ stats.as_freelancer }}</strong><small>پروژه‌ی تکمیل‌شده (فریلنسر)</small></div>
+    </div>
+    <div class="pf-stat pf-stat--icon">
+      <span class="pf-stat__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </span>
+      <div class="pf-stat__body"><strong>{{ stats.as_employer }}</strong><small>پروژه‌ی تکمیل‌شده (کارفرما)</small></div>
+    </div>
+    <div class="pf-stat pf-stat--icon">
+      <span class="pf-stat__icon pf-stat__icon--star" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01z"/></svg>
+      </span>
+      <div class="pf-stat__body"><strong>{% if rating.count %}{{ rating.average|floatformat:1 }}{% else %}—{% endif %}</strong><small>میانگین امتیاز</small></div>
+    </div>
+    <div class="pf-stat pf-stat--icon">
+      <span class="pf-stat__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.7a8.5 8.5 0 1 1 16.1-3.8z"/></svg>
+      </span>
+      <div class="pf-stat__body"><strong>{{ rating.count }}</strong><small>نظر دریافتی</small></div>
+    </div>
   </div>
 
   <div class="pf-grid">
@@ -43,14 +89,14 @@
 
       {% if profile.bio %}
       <section class="pf-card">
-        <h2 class="pf-card__title" style="margin-bottom:12px">درباره</h2>
+        <h2 class="pf-card__title pf-card__title--bar">درباره</h2>
         <p class="pf-prose">{{ profile.bio|linebreaksbr }}</p>
       </section>
       {% endif %}
 
       {% if sections.portfolio %}
       <section class="pf-card">
-        <h2 class="pf-card__title" style="margin-bottom:14px">نمونه‌کارها</h2>
+        <h2 class="pf-card__title pf-card__title--bar">نمونه‌کارها <small>({{ sections.portfolio|length }})</small></h2>
         <div class="pf-portfolio">
           {% for it in sections.portfolio %}
             <article class="pf-work-card">
@@ -58,7 +104,7 @@
               <div class="pf-work-card__body">
                 <h3>{{ it.title }}</h3>
                 {% if it.description %}<p>{{ it.description|truncatechars:160 }}</p>{% endif %}
-                {% if it.project_url %}<a href="{{ it.project_url }}" target="_blank" rel="noopener noreferrer nofollow">مشاهده‌ی پروژه ↗</a>{% endif %}
+                {% if it.project_url %}<a class="pf-work-card__link" href="{{ it.project_url }}" target="_blank" rel="noopener noreferrer nofollow">مشاهده‌ی پروژه ↗</a>{% endif %}
               </div>
             </article>
           {% endfor %}
@@ -68,7 +114,7 @@
 
       {% if sections.work %}
       <section class="pf-card">
-        <h2 class="pf-card__title" style="margin-bottom:14px">سوابق کاری</h2>
+        <h2 class="pf-card__title pf-card__title--bar">سوابق کاری</h2>
         <ul class="pf-timeline">
           {% for it in sections.work %}
             <li>
@@ -84,7 +130,7 @@
 
       {% if sections.education %}
       <section class="pf-card">
-        <h2 class="pf-card__title" style="margin-bottom:14px">سوابق تحصیلی</h2>
+        <h2 class="pf-card__title pf-card__title--bar">سوابق تحصیلی</h2>
         <ul class="pf-timeline">
           {% for it in sections.education %}
             <li>
@@ -99,7 +145,7 @@
 
       {% if sections.certificate %}
       <section class="pf-card">
-        <h2 class="pf-card__title" style="margin-bottom:14px">گواهی‌نامه‌ها</h2>
+        <h2 class="pf-card__title pf-card__title--bar">گواهی‌نامه‌ها</h2>
         <ul class="pf-timeline">
           {% for it in sections.certificate %}
             <li>
@@ -114,43 +160,52 @@
       {% endif %}
 
       <section class="pf-card">
-        <h2 class="pf-card__title" style="margin-bottom:6px">نظرها</h2>
+        <h2 class="pf-card__title pf-card__title--bar">نظرها <small>({{ page.paginator.count }})</small></h2>
         {% for r in page %}
-          <article class="pf-review">
+          <article class="pf-review pf-review--card">
             {% include "profiles/_avatar.html" with u=r.reviewer p=r.reviewer.profile size="" %}
-            <div>
+            <div class="pf-review__body">
               <div class="pf-review__top">
                 <strong>{{ r.reviewer.first_name }} {{ r.reviewer.last_name }}</strong>
                 {% include "profiles/_stars.html" with n=r.rating %}
                 <time>{{ r.created_at|date:"Y/m/d" }}</time>
               </div>
-              <small>پروژه: {{ r.project.title }}</small>
+              <small class="pf-review__project">پروژه: {{ r.project.title }}</small>
               <p class="pf-prose">{{ r.comment|linebreaksbr }}</p>
             </div>
           </article>
         {% empty %}
           <p class="pf-empty">هنوز نظری ثبت نشده است.</p>
         {% endfor %}
+        {% if page.paginator.num_pages > 1 %}
         <div class="pf-pager">
-          {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">قبلی</a>{% endif %}
-          {% if page.has_next %}<a href="?page={{ page.next_page_number }}">بعدی</a>{% endif %}
+          {% if page.has_previous %}<a class="pf-btn pf-btn--sm" href="?page={{ page.previous_page_number }}">قبلی</a>{% endif %}
+          <span class="pf-pager__info">صفحه‌ی {{ page.number }} از {{ page.paginator.num_pages }}</span>
+          {% if page.has_next %}<a class="pf-btn pf-btn--sm" href="?page={{ page.next_page_number }}">بعدی</a>{% endif %}
         </div>
+        {% endif %}
       </section>
     </div>
 
     {# ======================================================== sidebar #}
     <aside class="pf-aside">
-      <section class="pf-card">
-        <h2 class="pf-card__title" style="margin-bottom:12px">اطلاعات همکاری</h2>
+      <section class="pf-card pf-card--aside">
+        <h2 class="pf-card__title pf-card__title--bar">اطلاعات همکاری</h2>
         <dl class="pf-dl">
-          <div><dt>نرخ ساعتی</dt><dd>{% if profile.hourly_rate %}{{ profile.hourly_rate|floatformat:0|intcomma }} تومان{% else %}—{% endif %}</dd></div>
-          {% if profile %}<div><dt>وضعیت</dt><dd>{{ profile.get_availability_display }}</dd></div>{% endif %}
+          <div>
+            <dt>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+              نرخ ساعتی
+            </dt>
+            <dd>{% if profile.hourly_rate %}{{ profile.hourly_rate|floatformat:0|intcomma }} تومان{% else %}—{% endif %}</dd>
+          </div>
+          {% if profile %}<div><dt>وضعیت</dt><dd><span class="pf-pill pf-pill--{{ profile.availability }}">{{ profile.get_availability_display }}</span></dd></div>{% endif %}
           {% if profile.location %}<div><dt>مکان</dt><dd>{{ profile.location }}</dd></div>{% endif %}
         </dl>
       </section>
       {% if skills %}
-      <section class="pf-card">
-        <h2 class="pf-card__title" style="margin-bottom:12px">مهارت‌ها</h2>
+      <section class="pf-card pf-card--aside">
+        <h2 class="pf-card__title pf-card__title--bar">مهارت‌ها</h2>
         <div class="pf-chips">{% for s in skills %}<span class="pf-chip">{{ s.name }}</span>{% endfor %}</div>
       </section>
       {% endif %}

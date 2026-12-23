@@ -6,6 +6,7 @@ from django.db import DatabaseError, transaction
 from django.db.models import Count, Exists, OuterRef, Q
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 from decimal import Decimal, InvalidOperation
 
@@ -53,7 +54,7 @@ def _filtered_projects(request):
 
     projects = (
         Project.objects.filter(status=Project.Status.OPEN)
-        .select_related("employer")
+        .select_related("employer", "employer__profile")
         .prefetch_related("categories", "skills")
     )
 
@@ -101,10 +102,39 @@ def project_list(request):
     params = request.GET.copy()
     params.pop("page", None)
 
+    categories = list(Category.objects.all())
+
+    def url_without(*keys):
+        """Link that removes one active filter and keeps the rest."""
+        cleaned = request.GET.copy()
+        for key in keys:
+            cleaned.pop(key, None)
+        cleaned.pop("page", None)
+        query = cleaned.urlencode()
+        return reverse("projects:list") + (f"?{query}" if query else "")
+
+    active_filters = []
+    if filters["q"]:
+        active_filters.append({"label": f"جست‌وجو: {filters['q']}", "url": url_without("q")})
+    if filters["selected_category"]:
+        category = next(
+            (c for c in categories if c.id == filters["selected_category"]), None
+        )
+        if category:
+            active_filters.append({"label": category.title, "url": url_without("category")})
+    if filters["pricing"]:
+        label = dict(Project.PricingType.choices).get(filters["pricing"], filters["pricing"])
+        active_filters.append({"label": label, "url": url_without("pricing")})
+    if filters["budget_min"]:
+        active_filters.append({"label": f"از {filters['budget_min']} تومان", "url": url_without("budget_min")})
+    if filters["budget_max"]:
+        active_filters.append({"label": f"تا {filters['budget_max']} تومان", "url": url_without("budget_max")})
+
     context = {
         "page": page,
         "total": page.paginator.count,
-        "categories": Category.objects.all(),
+        "categories": categories,
+        "active_filters": active_filters,
         "querystring": params.urlencode(),
         **filters,
     }
