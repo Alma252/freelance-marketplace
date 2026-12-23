@@ -22,7 +22,8 @@
 - PostgreSQL 14+ (درایور `psycopg` 3)
 - هش رمز با Argon2 (`argon2-cffi`)
 - دستیار هوشمند: مدل باز Gemma با Ollama (محلی) یا Cloudflare Workers AI
-- استقرار: Docker Compose، Gunicorn، WhiteNoise؛ CI با GitHub Actions
+- استقرار: Docker Compose، Gunicorn، WhiteNoise؛ CI و Continuous Deployment با GitHub Actions
+- پایش: Prometheus و Grafana
 - HTML/CSS/JavaScript ساده (راست‌به‌چپ و واکنش‌گرا)
 
 ## قابلیت‌ها
@@ -96,6 +97,7 @@ docker compose ps                      # web باید healthy باشد
 | `web` | سایت با Gunicorn، بدون دسترسی root |
 | `automations` | ایمیل‌ها، یادآوری‌ها، گزارش هفتگی و بردارهای جست‌وجوی معنایی |
 | `ai`، `ai-model` | مدل محلی با Ollama؛ با خالی کردن `COMPOSE_PROFILES` اجرا نمی‌شوند |
+| `prometheus`، `grafana` | [پایش](#پایش-و-استقرار-خودکار)؛ فقط با افزودن `monitoring` به `COMPOSE_PROFILES` |
 
 ```bash
 docker compose exec web python manage.py create_admin admin@example.com   # حساب مدیر
@@ -171,7 +173,8 @@ python manage.py runserver
 ├── requirements.txt
 ├── Dockerfile، docker-compose.yml، .env.example
 ├── .github/workflows/ci.yml     # تست و Build خودکار
-├── scripts/                     # smoke test و تولید ERD
+├── scripts/                     # smoke test، استقرار خودکار و تولید ERD
+├── monitoring/                  # تنظیمات Prometheus، هشدارها و داشبورد Grafana
 ├── database/                    # اسکریپت‌های PostgreSQL (تمرین ۲) + migrations
 ├── docs/                        # نیازمندی‌ها، دیتابیس و ERD، بک‌لاگ
 └── FreelanceMarketplace/        # پروژه Django
@@ -190,6 +193,7 @@ python manage.py runserver
     ├── assistant/               # دستیار هوشمند
     ├── wallet/                  # کیف پول و پرداخت امن (آزمایشی)
     ├── disputes/                # حل اختلاف
+    ├── interviews/              # زمان‌بندی مصاحبه
     ├── templates/
     └── static/
 ```
@@ -454,6 +458,47 @@ docker exec marketplace-ollama ollama pull bge-m3      # برای جست‌وج�
 
 کد: `proposals/services.py` (ساخت مرحله‌ها)، `workspace/deliveries.py` (تأیید) و تریگرهای مایگریشن 016.
 
+### پایش و استقرار خودکار
+
+**پایش (Prometheus + Grafana).** سایت در `/metrics` عددهای خود را می‌دهد: تعداد و زمان پاسخ درخواست‌ها، وضعیت دیتابیس، کاربران، پروژه‌ها، قراردادها، اختلاف‌ها و گزارش‌های باز، مبلغ امانت و صف ایمیل. این آدرس بدون `METRICS_TOKEN` پاسخ ۴۰۴ می‌دهد. برای اجرا در فایل `.env`:
+
+```bash
+COMPOSE_PROFILES=ai,monitoring     # یا فقط monitoring
+METRICS_TOKEN=یک-مقدار-تصادفی-بلند
+GRAFANA_PASSWORD=رمز-کاربر-admin   # خالی باشد رمز admin است
+```
+
+سپس `docker compose up -d --build`.
+
+| صفحه | آدرس |
+|---|---|
+| داشبورد Grafana (کاربر `admin`) | <http://localhost:3000/> |
+| هشدارهای Prometheus | <http://localhost:9090/alerts> |
+
+هشدارها: پاسخ ندادن سایت، قطع دیتابیس، بیش از ۵٪ خطای ۵۰۰، کند شدن صفحه‌ها و ماندن ایمیل‌ها در صف (`monitoring/alerts.yml`). هشدارها در صفحه‌ی Prometheus دیده می‌شوند و جایی فرستاده نمی‌شوند. هر دو صفحه فقط از همان کامپیوتر باز می‌شوند.
+
+**Continuous Deployment.** مسیر هر تغییر:
+
+1. ادغام در `main` ← GitHub Actions تست‌ها را اجرا و سایت را با Docker امتحان می‌کند.
+2. فقط اگر همه موفق شدند، image در GitHub Container Registry منتشر می‌شود.
+3. روی سرور، `scripts/deploy.sh` هر چند دقیقه image تازه را می‌گیرد و جایگزین می‌کند.
+4. اگر نسخه‌ی تازه healthy نشود، نسخه‌ی قبلی برمی‌گردد و آن نسخه دوباره امتحان نمی‌شود.
+
+سرور خودش image را می‌گیرد، پس GitHub رمز یا دسترسی SSH به سرور ندارد. راه‌اندازی سرور:
+
+```bash
+git clone <آدرس مخزن> /srv/marketplace && cd /srv/marketplace
+cp .env.example .env                 # و پر کردن آن
+./scripts/deploy.sh                  # اجرای اول
+crontab -e                           # سطر زیر را اضافه کنید
+# */5 * * * * /srv/marketplace/scripts/deploy.sh >> /srv/marketplace/deploy.log 2>&1
+docker compose up -d prometheus grafana     # پایش (اختیاری)
+docker compose up -d ai ai-model            # مدل محلی (اختیاری)
+```
+
+- اگر package در GitHub خصوصی باشد، یا آن را public کنید یا روی سرور یک بار `docker login ghcr.io` بزنید.
+- به‌روزرسانی سرور فقط با همین اسکریپت انجام شود. برگشت به نسخه‌ی قبلی تغییرات دیتابیس را برنمی‌گرداند، پس مایگریشن‌ها باید با نسخه‌ی قبلی سازگار بمانند.
+
 ## اجرای تست‌ها
 
 ```bash
@@ -478,4 +523,4 @@ pip install requests
 python scripts/smoke_test.py http://localhost:8000
 ```
 
-**CI:** با هر push و Pull Request، فایل `.github/workflows/ci.yml` تست‌ها را روی PostgreSQL اجرا می‌کند، image را می‌سازد، سایت را روی دیتابیس خالی بالا می‌آورد و همین اسکریپت را روی آن اجرا می‌کند.
+**CI:** با هر push و Pull Request، فایل `.github/workflows/ci.yml` تست‌ها را روی PostgreSQL اجرا می‌کند، image را می‌سازد، سایت را روی دیتابیس خالی بالا می‌آورد و همین اسکریپت را روی آن اجرا می‌کند. سپس پایش و اسکریپت استقرار را امتحان می‌کند؛ در شاخه‌ی `main` بعد از آن image منتشر می‌شود.
