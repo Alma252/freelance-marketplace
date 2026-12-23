@@ -14,9 +14,12 @@ from decimal import Decimal, InvalidOperation
 from accounts.models import is_admin
 from assistant.client import AIError
 from assistant.services import project_initial
+from profiles.models import Profile
+from profiles.services import job_stats, profile_rating
 from proposals.models import Invitation, Proposal
+from reviews.services import received_reviews
 
-from . import semantic
+from . import insights, semantic
 from .access import get_visible_project
 from .forms import ProjectForm
 from .lifecycle import EMPLOYER, LifecycleError, transition_project
@@ -198,8 +201,10 @@ def project_suggest(request):
 def project_detail(request, pk):
     project = get_visible_project(request.user, pk)
     is_owner = project.employer_id == request.user.pk
+    user_is_admin = is_admin(request.user)
+    is_visitor = not is_owner and not user_is_admin  # could work on the project
     existing = None
-    if not is_owner and not is_admin(request.user):
+    if is_visitor:
         existing = Proposal.objects.filter(project=project, freelancer=request.user).first()
 
     # the workspace exists once a proposal is accepted; only its two parties may open it
@@ -218,8 +223,20 @@ def project_detail(request, pk):
             "project": project,
             "is_owner": is_owner,
             "existing_proposal": existing,
-            "user_is_admin": is_admin(request.user),
+            "user_is_admin": user_is_admin,
+            "is_visitor": is_visitor,
+            "can_apply": is_visitor and project.is_public and existing is None,
             "can_open_workspace": can_open_workspace,
+            "employer_profile": Profile.objects.filter(user=project.employer).first(),
+            "employer_rating": profile_rating(project.employer),
+            "employer_stats": job_stats(project.employer),
+            "employer_reviews": received_reviews(project.employer)[:2],
+            "proposal_count": project.proposals.exclude(status=Proposal.Status.WITHDRAWN).count(),
+            "days_left": insights.days_left(project),
+            "stage": insights.STAGES.get(project.status),
+            "budget_position": insights.budget_position(project),
+            "match": insights.skill_match(project, request.user) if is_visitor else None,
+            "similar": insights.similar_projects(project, request.user),
             "invitation": Invitation.objects.filter(
                 project=project, freelancer=request.user
             ).first(),

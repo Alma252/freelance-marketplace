@@ -4,7 +4,11 @@ from django.urls import reverse
 from FreelanceMarketplace.testing import MarketplaceTestCase
 
 from .models import Category, Project, SavedProject, Skill
+from .insights import budget_position, skill_match, similar_projects
 from .templatetags.market import cover, topic
+
+from profiles.models import Profile
+from proposals.models import Proposal
 
 
 class ProjectTests(MarketplaceTestCase):
@@ -142,3 +146,76 @@ class SavedProjectTests(MarketplaceTestCase):
         url = reverse("projects:save", args=[self.project.pk])
         response = self.client.post(url, {"saved": "1", "next": "https://evil.example/"})
         self.assertRedirects(response, reverse("projects:saved"))
+
+
+class ProjectPageTests(MarketplaceTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.web = Category.objects.create(title="Web")
+        cls.python = Skill.objects.create(name="Python")
+        cls.sql = Skill.objects.create(name="SQL")
+        cls.project.categories.add(cls.web)
+        cls.project.skills.add(cls.python, cls.sql)
+
+    def page(self, user, project=None):
+        self.client.force_login(user)
+        return self.client.get(reverse("projects:detail", args=[(project or self.project).pk]))
+
+    def test_a_visitor_sees_the_action_and_real_numbers(self):
+        self.sara_proposal.status = Proposal.Status.WITHDRAWN
+        self.sara_proposal.save()
+        response = self.page(self.stranger)
+        self.assertContains(response, "ارسال پیشنهاد")
+        self.assertContains(response, "?task=analyze&amp;project=%d" % self.project.pk)
+        self.assertEqual(response.context["proposal_count"], 1)  # the withdrawn one does not count
+        self.assertEqual(response.context["stage"], 0)
+
+    def test_every_state_of_the_page(self):
+        Proposal.objects.filter(project=self.project, freelancer=self.sara).update(status="accepted")
+        self.project.status = Project.Status.IN_PROGRESS
+        self.project.save()
+        self.assertContains(self.page(self.employer), "ورود به فضای کاری")
+        self.assertContains(self.page(self.sara), "ورود به فضای کاری")
+        self.assertNotContains(self.page(self.reza), "ارسال پیشنهاد")
+        self.assertContains(self.page(self.admin), "به عنوان مدیر")
+        self.assertEqual(self.page(self.employer).context["stage"], 1)
+
+    def test_the_owner_sees_management_but_no_apply(self):
+        response = self.page(self.employer)
+        self.assertContains(response, "بررسی پیشنهادها")
+        self.assertContains(response, "ویرایش پروژه")
+        self.assertNotContains(response, "ارسال پیشنهاد")
+        self.assertNotContains(response, "گزارش تخلف")
+
+    def test_skill_match_compares_with_the_profile(self):
+        self.assertIsNone(skill_match(self.project, self.stranger))  # no profile, nothing to compare
+        profile = Profile.objects.create(user=self.stranger)
+        self.assertIsNone(skill_match(self.project, self.stranger))  # profile without skills
+        profile.skills.add(self.python)
+        match = skill_match(self.project, self.stranger)
+        self.assertEqual((match["count"], match["total"], match["percent"]), (1, 2, 50))
+        self.assertEqual(match["ids"], {self.python.pk})
+        self.assertContains(self.page(self.stranger), "is-mine")
+
+    def test_budget_is_compared_with_other_open_projects_of_the_category(self):
+        self.assertIsNone(budget_position(self.project))
+        for budget in (900, 1100):
+            other = self.make_project(self.employer, budget=budget)
+            other.categories.add(self.web)
+        found = budget_position(self.project)
+        self.assertEqual((found["count"], found["low"], found["high"], found["label"]), (2, 900, 1100, "نزدیک به"))
+        hourly = self.make_project(self.employer, pricing_type="hourly", budget=30)
+        hourly.categories.add(self.web)
+        self.assertEqual(budget_position(self.project)["count"], 2)  # other payment type does not count
+
+    def test_similar_projects_share_a_skill_and_hide_the_rest(self):
+        close = self.make_project(self.employer, title="Close")
+        close.skills.add(self.python)
+        self.make_project(self.employer, title="Unrelated")
+        own = self.make_project(self.stranger, title="My own")
+        own.skills.add(self.python)
+        cancelled = self.make_project(self.employer, title="Cancelled")
+        cancelled.skills.add(self.python)
+        Project.objects.filter(pk=cancelled.pk).update(status=Project.Status.CANCELLED)
+        self.assertEqual([p.title for p in similar_projects(self.project, self.stranger)], ["Close"])

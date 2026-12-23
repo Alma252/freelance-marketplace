@@ -1,396 +1,284 @@
-
 {% extends "base.html" %}
-
-{% block title %}{{ project.title }} | جزئیات پروژه{% endblock %}
-{% block body_class %}page-project-detail{% endblock %}
+{% load static humanize market %}
+{% block title %}{{ project.title }}{% endblock %}
+{% block body_class %}page-market page-project{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/market.css' %}">
+<link rel="stylesheet" href="{% static 'css/project.css' %}">
+<script src="{% static 'js/project.js' %}" defer></script>
+{% endblock %}
 
 {% block content %}
+{% static "images/icons.svg" as icons %}
 
-<div class="project-detail-page">
-
-    <div class="detail-breadcrumb">
+<section class="mk-hero pd-hero">
+  <img class="mk-hero__photo" src="{% static 'images/hero-detail.webp' %}" alt="" width="2048" height="851" fetchpriority="high">
+  <div class="mk-wrap mk-hero__inner">
+    <div class="mk-hero__copy">
+      <nav class="pd-crumbs" aria-label="مسیر صفحه">
         <a href="{% url 'projects:list' %}">پروژه‌ها</a>
-        <span>←</span>
-        <span>جزئیات پروژه</span>
+        {% with category=project.categories.all.0 %}{% if category %}<span aria-hidden="true">‹</span>
+        <a href="{% url 'projects:list' %}?category={{ category.pk }}">{{ category }}</a>{% endif %}{% endwith %}
+      </nav>
+      <span class="pd-status pd-status--{{ project.status }}"><i aria-hidden="true"></i>پروژه‌ی {{ project.get_status_display }}</span>
+      <h1>{{ project.title }}</h1>
+      <p class="mk-hero__lead">
+        {% if can_apply %}آماده‌ی شروع همکاری هستید؟ جزئیات را ببینید و پیشنهادتان را بفرستید.
+        {% elif is_owner %}این پروژه را شما ثبت کرده‌اید؛ فریلنسرها آن را همین‌طور می‌بینند.
+        {% else %}جزئیات کامل پروژه و اطلاعات مربوط به آن در این صفحه است.{% endif %}
+      </p>
     </div>
-
-    <div class="detail-layout">
-
-        <!-- Main Content -->
-        <main class="detail-main">
-
-            <!-- Project Header -->
-            <section class="detail-card project-intro">
-
-                <div class="detail-topline">
-                    <div class="detail-badges">
-                        <span class="detail-badge status-badge">
-                            <span class="status-dot"></span>
-                            {{ project.get_status_display }}
-                        </span>
-
-                        <span class="detail-badge pricing-badge">
-                            {{ project.get_pricing_type_display }}
-                        </span>
-                    </div>
-
-                    <span class="detail-date">
-                        انتشار:
-                        {{ project.created_at|date:"Y/m/d" }}
-                    </span>
-                </div>
-
-                <h1 class="detail-title">{{ project.title }}</h1>
-
-                <div class="detail-subtitle">
-                    <span class="detail-subtitle-icon">◷</span>
-                    پروژه منتشرشده در بازار کار فریلنسری
-                </div>
-
-                <div class="detail-divider"></div>
-
-                <div class="detail-summary">
-
-                    <div class="summary-item">
-                        <span class="summary-icon">💰</span>
-                        <div>
-                            <small>
-                                {% if project.pricing_type == "hourly" %}
-                                    نرخ ساعتی
-                                {% else %}
-                                    بودجه پروژه
-                                {% endif %}
-                            </small>
-                            <strong>
-                                {{ project.budget|floatformat:"0g" }}
-                                <span>تومان</span>
-                            </strong>
-                        </div>
-                    </div>
-
-                    <div class="summary-item">
-                        <span class="summary-icon">📅</span>
-                        <div>
-                            <small>مهلت تحویل</small>
-                            <strong>
-                                {% if project.deadline %}
-                                    {{ project.deadline|date:"Y/m/d" }}
-                                {% else %}
-                                    تعیین نشده
-                                {% endif %}
-                            </strong>
-                        </div>
-                    </div>
-
-                    <div class="summary-item">
-                        <span class="summary-icon">🗂</span>
-                        <div>
-                            <small>تعداد دسته‌بندی‌ها</small>
-                            <strong>{{ project.categories.count }}</strong>
-                        </div>
-                    </div>
-
-                </div>
-
-            </section>
-
-            <!-- Description -->
-            <section class="detail-card description-card">
-
-                <div class="section-heading">
-                    <span class="section-heading-icon">▤</span>
-                    <h2>درباره این پروژه</h2>
-                </div>
-
-                <div class="project-description">
-                    {{ project.description|linebreaksbr }}
-                </div>
-
-            </section>
-
-            <!-- Categories -->
-            <section class="detail-card">
-
-                <div class="section-heading">
-                    <span class="section-heading-icon">◈</span>
-                    <h2>دسته‌بندی پروژه</h2>
-                </div>
-
-                <div class="detail-tags">
-                    {% for c in project.categories.all %}
-                        <span class="detail-tag category-tag">
-                            {{ c.title }}
-                        </span>
-                    {% empty %}
-                        <span class="no-detail-data">
-                            دسته‌بندی ثبت نشده است.
-                        </span>
-                    {% endfor %}
-                </div>
-
-            </section>
-
-            <!-- Skills -->
-            <section class="detail-card">
-
-                <div class="section-heading">
-                    <span class="section-heading-icon">✧</span>
-                    <h2>مهارت‌های موردنیاز</h2>
-                </div>
-
-                <p class="section-description">
-                    برای انجام این پروژه، آشنایی با مهارت‌های زیر موردنیاز است.
-                </p>
-
-                <div class="detail-tags">
-                    {% for s in project.skills.all %}
-                        <span class="detail-tag skill-tag">
-                            {{ s.name }}
-                        </span>
-                    {% empty %}
-                        <span class="no-detail-data">
-                            مهارت مشخصی ثبت نشده است.
-                        </span>
-                    {% endfor %}
-                </div>
-
-            </section>
-
-            <!-- Employer -->
-            <section class="detail-card employer-card">
-
-                <div class="section-heading">
-                    <span class="section-heading-icon">♙</span>
-                    <h2>اطلاعات کارفرما</h2>
-                </div>
-
-                <div class="employer-info">
-
-                    <div class="employer-avatar">
-                        {% if project.employer.first_name %}
-                            {{ project.employer.first_name|slice:":1"|upper }}
-                        {% elif project.employer.email %}
-                            {{ project.employer.email|slice:":1"|upper }}
-                        {% else %}
-                            ک
-                        {% endif %}
-                    </div>
-
-                    <div class="employer-details">
-                        <strong>
-                            {% if project.employer.get_full_name %}
-                                {{ project.employer.get_full_name }}
-                            {% elif project.employer.email %}
-                                {{ project.employer.email }}
-                            {% else %}
-                                کارفرما
-                            {% endif %}
-                        </strong>
-
-                        <span>ثبت‌کننده پروژه</span>
-                    </div>
-
-                </div>
-
-            </section>
-
-            <!-- Owner Actions -->
-            {% if is_owner %}
-                <section class="detail-card owner-actions">
-
-                    <div class="section-heading">
-                        <span class="section-heading-icon">⚙</span>
-                        <h2>مدیریت پروژه</h2>
-                    </div>
-
-                    <p class="section-description">
-                        از این قسمت می‌توانید پروژه خود را مدیریت کنید.
-                    </p>
-
-                    {% if project.status == "draft" or project.status == "open" %}
-                        <a class="detail-action edit-action"
-                           href="{% url 'projects:edit' project.pk %}">
-                            ویرایش پروژه
-                        </a>
-                    {% endif %}
-
-                    {% if can_open_workspace %}
-                        <a class="detail-action workspace-action"
-                           href="{% url 'workspace:detail' project.pk %}">
-                            ورود به فضای کاری
-                        </a>
-                    {% endif %}
-
-                </section>
-            {% endif %}
-
-            {% if not is_owner and not user_is_admin %}
-                <a href="{% url 'reports:project' project.pk %}" class="report-link">گزارش تخلف این پروژه</a>
-            {% endif %}
-
-            <a href="{% url 'projects:list' %}" class="back-to-projects">
-                <span>←</span>
-                بازگشت به فهرست پروژه‌ها
-            </a>
-
-        </main>
-
-        <!-- Sidebar -->
-        <aside class="detail-sidebar">
-
-            <section class="detail-card action-sidebar">
-
-                <span class="sidebar-eyebrow">فرصت همکاری</span>
-
-                <h2>آماده شروع همکاری هستید؟</h2>
-
-                <p class="sidebar-description">
-                    جزئیات پروژه را بررسی کنید و در صورت داشتن مهارت‌های لازم،
-                    پیشنهاد خود را برای کارفرما ارسال کنید.
-                </p>
-
-                <div class="sidebar-budget">
-                    <small>
-                        {% if project.pricing_type == "hourly" %}
-                            نرخ ساعتی پروژه
-                        {% else %}
-                            بودجه پیشنهادی
-                        {% endif %}
-                    </small>
-
-                    <strong>
-                        {{ project.budget|floatformat:"0g" }}
-                        <span>تومان</span>
-                    </strong>
-                </div>
-
-                {% if project.status == "open" and not is_owner and not user_is_admin %}
-
-                    {% if existing_proposal %}
-
-                        <div class="proposal-status">
-                            <span class="proposal-status-icon">✓</span>
-
-                            <strong>پیشنهاد شما ثبت شده است</strong>
-
-                            <p>
-                                وضعیت پیشنهاد:
-                                {{ existing_proposal.get_status_display }}
-                            </p>
-
-                            <a href="{% url 'proposals:mine' %}">
-                                مشاهده پیشنهادهای من
-                            </a>
-                        </div>
-
-                    {% else %}
-
-                        {% if invitation %}
-                            <div class="invite-box">
-                                <strong>کارفرما شما را به این پروژه دعوت کرده است.</strong>
-                                {% if invitation.message %}<p>{{ invitation.message|linebreaksbr }}</p>{% endif %}
-                                {% if invitation.status == "pending" %}
-                                    <form method="post" action="{% url 'proposals:invitation_decline' invitation.pk %}">
-                                        {% csrf_token %}
-                                        <button type="submit" class="save-btn">رد دعوت</button>
-                                    </form>
-                                {% else %}
-                                    <p>{{ invitation.get_status_display }}</p>
-                                {% endif %}
-                            </div>
-                        {% endif %}
-
-                        <a class="submit-proposal-button"
-                           href="{% url 'proposals:submit' project.pk %}">
-                            ارسال پیشنهاد
-                            <span>←</span>
-                        </a>
-
-                        <p class="assistant-links">
-                            <a href="{% url 'assistant:new' %}?task=analyze&amp;project={{ project.pk }}">تحلیل با دستیار هوشمند</a>
-                            <a href="{% url 'assistant:new' %}?task=proposal&amp;project={{ project.pk }}">نوشتن پیشنهاد با دستیار</a>
-                        </p>
-
-                        <p class="sidebar-hint">
-                            قبل از ارسال پیشنهاد، توضیحات و مهارت‌های موردنیاز
-                            را به‌دقت بررسی کنید.
-                        </p>
-
-                    {% endif %}
-
-                {% elif is_owner %}
-
-                    <div class="sidebar-notice">
-                        این پروژه توسط حساب شما ثبت شده است.
-                    </div>
-
-                {% elif user_is_admin %}
-
-                    <div class="sidebar-notice">
-                        شما به عنوان مدیر وارد شده‌اید.
-                    </div>
-
-                {% else %}
-
-                    <div class="sidebar-notice">
-                        در حال حاضر امکان ارسال پیشنهاد برای این پروژه وجود ندارد.
-                    </div>
-
-                {% endif %}
-
-                {% if not is_owner and not user_is_admin and project.status == "open" %}
-                    {% include "projects/_save_button.html" with saved=is_saved %}
-                {% endif %}
-
-                <div class="sidebar-divider"></div>
-
-                <div class="sidebar-facts">
-
-                    <div>
-                        <span>وضعیت پروژه</span>
-                        <strong>{{ project.get_status_display }}</strong>
-                    </div>
-
-                    <div>
-                        <span>نوع پرداخت</span>
-                        <strong>{{ project.get_pricing_type_display }}</strong>
-                    </div>
-
-                    <div>
-                        <span>تاریخ انتشار</span>
-                        <strong>{{ project.created_at|date:"Y/m/d" }}</strong>
-                    </div>
-
-                    <div>
-                        <span>مهلت تحویل</span>
-                        <strong>
-                            {% if project.deadline %}
-                                {{ project.deadline|date:"Y/m/d" }}
-                            {% else %}
-                                مشخص نشده
-                            {% endif %}
-                        </strong>
-                    </div>
-
-                </div>
-
-            </section>
-
-            <div class="sidebar-tip">
-                <span>✦</span>
-                <div>
-                    <strong>نکته برای فریلنسرها</strong>
-                    <p>
-                        هنگام ارسال پیشنهاد، مهارت‌ها و تجربه مرتبط خود را
-                        به‌صورت شفاف توضیح دهید.
-                    </p>
-                </div>
-            </div>
-
-        </aside>
-
+  </div>
+</section>
+
+<div class="mk-wrap pd-layout">
+
+  <div class="pd-main">
+
+    <ul class="pd-tiles">
+      <li>
+        <i><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#card"/></svg></i>
+        <span>نوع پرداخت</span>
+        <strong>{{ project.get_pricing_type_display }}</strong>
+      </li>
+      <li>
+        <i><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#calendar"/></svg></i>
+        <span>مهلت تحویل</span>
+        <strong>{% if project.deadline %}{{ project.deadline|date:"Y/m/d"|fa_digits }}{% else %}توافقی{% endif %}</strong>
+      </li>
+      <li>
+        <i><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#send"/></svg></i>
+        <span>پیشنهادهای رسیده</span>
+        <strong>{% if proposal_count %}{{ proposal_count|fa_digits }} پیشنهاد{% elif can_apply %}اولین نفر باشید{% else %}هنوز هیچ{% endif %}</strong>
+      </li>
+      <li>
+        <i><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#clock"/></svg></i>
+        <span>زمان انتشار</span>
+        <strong><time datetime="{{ project.created_at|date:'c' }}">{{ project.created_at|ago }}</time></strong>
+      </li>
+    </ul>
+
+    <section class="pd-card pd-about">
+      <div class="pd-tabs" id="pd-tabs">
+        <a href="#description" id="tab-description"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#doc"/></svg>توضیحات پروژه</a>
+        <a href="#details" id="tab-details"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#list"/></svg>جزئیات بیشتر</a>
+        <a href="#employer" id="tab-employer"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#user"/></svg>درباره‌ی کارفرما</a>
+      </div>
+
+      <div class="pd-panel pd-panel--art" id="description">
+        <div class="pd-text">
+          <h2 class="pd-title">توضیحات پروژه</h2>
+          {% if project.skills.all %}
+            <p class="pd-lead">برای انجام این پروژه، آشنایی با مهارت‌های زیر موردنیاز است:</p>
+            <ul class="pd-chips">
+              {% for skill in project.skills.all %}<li>{{ skill }}</li>{% endfor %}
+            </ul>
+          {% endif %}
+          <div class="pd-description">{{ project.description|linebreaksbr }}</div>
+        </div>
+        <img class="pd-art" src="{% static project|art %}" alt="" width="640" height="560">
+      </div>
+
+      <div class="pd-panel" id="details">
+        <h2 class="pd-title">جزئیات بیشتر</h2>
+        <dl class="pd-facts">
+          <div><dt>شماره‌ی پروژه</dt><dd>{{ project.pk|fa_digits }}</dd></div>
+          <div><dt>وضعیت</dt><dd>{{ project.get_status_display }}</dd></div>
+          <div><dt>{% if project.pricing_type == "hourly" %}نرخ ساعتی{% else %}بودجه{% endif %}</dt><dd>{{ project.budget|floatformat:"0"|intcomma:False|fa_digits }} تومان</dd></div>
+          <div><dt>تاریخ انتشار</dt><dd>{{ project.created_at|date:"Y/m/d"|fa_digits }}</dd></div>
+          <div><dt>آخرین تغییر</dt><dd>{{ project.updated_at|date:"Y/m/d"|fa_digits }}</dd></div>
+          <div><dt>مهلت تحویل</dt><dd>{% if project.deadline %}{{ project.deadline|date:"Y/m/d"|fa_digits }}{% else %}مشخص نشده{% endif %}</dd></div>
+        </dl>
+      </div>
+
+      <div class="pd-panel" id="employer">
+        <h2 class="pd-title">درباره‌ی کارفرما</h2>
+        <dl class="pd-facts">
+          <div><dt>امتیاز</dt><dd>{% if employer_rating.average %}{{ employer_rating.average|fa_digits }} از ۵{% else %}هنوز امتیازی ندارد{% endif %}</dd></div>
+          <div><dt>پروژه‌های تکمیل‌شده</dt><dd>{{ employer_stats.as_employer|fa_digits }}</dd></div>
+          <div><dt>عضویت</dt><dd>{{ project.employer.created_at|ago }}</dd></div>
+        </dl>
+        {% if employer_profile.bio %}<p class="pd-bio">{{ employer_profile.bio|linebreaksbr }}</p>{% endif %}
+        {% for review in employer_reviews %}
+          <blockquote class="pd-review">
+            <p>{{ review.comment|default:"بدون توضیح"|linebreaksbr }}</p>
+            <footer>
+              <b>{{ review.reviewer.get_full_name }}</b>
+              <span class="pd-stars" role="img" aria-label="{{ review.rating|fa_digits }} از ۵">{% for i in "12345" %}<i{% if forloop.counter <= review.rating %} class="on"{% endif %}>★</i>{% endfor %}</span>
+            </footer>
+          </blockquote>
+        {% empty %}
+          <p class="pd-muted">هنوز کسی برای این کارفرما نظری ننوشته است.</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    {% if stage is not None %}
+      <section class="pd-card pd-path" aria-label="مسیر پروژه">
+        <h2 class="pd-title">این پروژه کجای مسیر است؟</h2>
+        <ol>
+          <li class="{% if stage > 0 %}is-done{% elif stage == 0 %}is-now{% endif %}"{% if stage == 0 %} aria-current="step"{% endif %}><i><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#{% if stage > 0 %}check{% else %}send{% endif %}"/></svg></i><strong>دریافت پیشنهاد</strong><small>فریلنسرها پیشنهاد می‌دهند</small></li>
+          <li class="{% if stage > 1 %}is-done{% elif stage == 1 %}is-now{% endif %}"{% if stage == 1 %} aria-current="step"{% endif %}><i><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#{% if stage > 1 %}check{% else %}briefcase{% endif %}"/></svg></i><strong>قرارداد و انجام کار</strong><small>در فضای کاری مشترک</small></li>
+          <li class="{% if stage > 2 %}is-done{% elif stage == 2 %}is-now{% endif %}"{% if stage == 2 %} aria-current="step"{% endif %}><i><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#{% if stage > 2 %}check{% else %}doc{% endif %}"/></svg></i><strong>تحویل و بررسی</strong><small>تأیید یا درخواست اصلاح</small></li>
+          <li class="{% if stage > 3 %}is-done{% endif %}"><i><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#{% if stage > 3 %}check{% else %}star{% endif %}"/></svg></i><strong>تکمیل</strong><small>پایان کار و امتیاز دو طرف</small></li>
+        </ol>
+      </section>
+    {% endif %}
+
+    <div class="pd-pair">
+      <section class="pd-card">
+        <h2 class="pd-title">اطلاعات تکمیلی</h2>
+        <ul class="pd-info">
+          <li><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#grid"/></svg><span>دسته‌بندی</span><b>{% for category in project.categories.all %}{{ category }}{% if not forloop.last %}، {% endif %}{% empty %}ثبت نشده{% endfor %}</b></li>
+          <li><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#card"/></svg><span>نوع پروژه</span><b>{{ project.get_pricing_type_display }}</b></li>
+          <li><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#globe"/></svg><span>محل انجام</span><b>آنلاین، در فضای کاری سایت</b></li>
+        </ul>
+      </section>
+      <section class="pd-card">
+        <h2 class="pd-title">قوانین و شرایط پروژه</h2>
+        <ul class="pd-rules">
+          {% if project.pricing_type == "fixed" %}
+            <li>مبلغ قرارداد تا تأیید تحویل نزد سایت امانت می‌ماند.</li>
+          {% else %}
+            <li>پرداخت ساعتی است و مبلغی نزد سایت امانت گذاشته نمی‌شود.</li>
+          {% endif %}
+          <li>هر فریلنسر برای این پروژه یک پیشنهاد می‌فرستد.</li>
+          <li>گفت‌وگو و فایل‌ها پس از قرارداد در فضای کاری است.</li>
+          <li>اگر اختلافی پیش بیاید، مدیر سایت رسیدگی می‌کند.</li>
+        </ul>
+      </section>
     </div>
+  </div>
 
+  <aside class="pd-side">
+
+    <section class="pd-card pd-employer">
+      <div class="pd-person">
+        <span class="pd-avatar" aria-hidden="true">{% if employer_profile.avatar_path %}<img src="{% url 'profiles:avatar' project.employer_id %}?v={{ employer_profile.updated_at|date:'U' }}" alt="">{% else %}{{ project.employer.first_name|slice:":1"|default:"ک" }}{% endif %}</span>
+        <div>
+          <a class="pd-name" href="{% url 'profiles:public' project.employer_id %}">{{ project.employer.get_full_name|default:"کارفرما" }}</a>
+          <small>کارفرما</small>
+          <a class="pd-rate" href="#employer" data-open-tab>
+            {% if employer_rating.average %}<i aria-hidden="true">★</i> <b>{{ employer_rating.average|fa_digits }}</b> ({{ employer_rating.count|fa_digits }} نظر)
+            {% else %}هنوز امتیازی ندارد{% endif %}
+          </a>
+        </div>
+      </div>
+      {% if employer_stats.as_employer %}
+        <p class="pd-trust"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#shield"/></svg>{{ employer_stats.as_employer|fa_digits }} پروژه را تا پایان رسانده است</p>
+      {% endif %}
+
+      {% if can_apply %}
+        {% if invitation %}
+          <div class="pd-note pd-note--invite">
+            <strong>کارفرما شما را به این پروژه دعوت کرده است.</strong>
+            {% if invitation.message %}<p>{{ invitation.message|linebreaksbr }}</p>{% endif %}
+            {% if invitation.status == "pending" %}
+              <form method="post" action="{% url 'proposals:invitation_decline' invitation.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-link">رد دعوت</button>
+              </form>
+            {% else %}
+              <p>{{ invitation.get_status_display }}</p>
+            {% endif %}
+          </div>
+        {% endif %}
+        <a class="mk-btn pd-go" href="{% url 'proposals:submit' project.pk %}"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#send"/></svg>ارسال پیشنهاد</a>
+      {% elif is_owner %}
+        <p class="pd-note">این پروژه توسط حساب شما ثبت شده است.</p>
+        {% if project.status == "open" %}
+          <a class="mk-btn pd-go" href="{% url 'proposals:review' project.pk %}"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#users"/></svg>بررسی پیشنهادها{% if proposal_count %} ({{ proposal_count|fa_digits }}){% endif %}</a>
+        {% endif %}
+      {% elif user_is_admin %}
+        <p class="pd-note">شما به عنوان مدیر وارد شده‌اید.</p>
+      {% elif existing_proposal %}
+        <div class="pd-note">
+          <strong>پیشنهاد شما ثبت شده است</strong>
+          <p>وضعیت: {{ existing_proposal.get_status_display }}</p>
+          <a href="{% url 'proposals:mine' %}">پیشنهادهای من</a>
+        </div>
+      {% else %}
+        <p class="pd-note">در حال حاضر امکان ارسال پیشنهاد برای این پروژه وجود ندارد.</p>
+      {% endif %}
+
+      {% if can_open_workspace %}
+        <a class="mk-btn pd-go" href="{% url 'workspace:detail' project.pk %}"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#briefcase"/></svg>ورود به فضای کاری</a>
+      {% endif %}
+
+      <div class="pd-actions">
+        {% if is_visitor and project.is_public %}{% include "projects/_save_button.html" with saved=is_saved wide=True %}{% endif %}
+        {% if is_owner and project.status == "draft" or is_owner and project.status == "open" %}
+          <a class="pd-quiet" href="{% url 'projects:edit' project.pk %}"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#edit"/></svg>ویرایش پروژه</a>
+        {% endif %}
+        <button type="button" class="pd-quiet" id="pd-share" data-title="{{ project.title }}" hidden><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#share"/></svg><span aria-live="polite">اشتراک‌گذاری</span></button>
+      </div>
+    </section>
+
+    <section class="pd-card pd-budget">
+      <h2><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#wallet"/></svg>{% if project.pricing_type == "hourly" %}نرخ ساعتی پروژه{% else %}بودجه‌ی پروژه{% endif %}</h2>
+      <p class="pd-amount"><strong>{{ project.budget|floatformat:"0"|intcomma:False|fa_digits }}</strong> تومان{% if project.pricing_type == "hourly" %} / ساعت{% endif %}</p>
+      {% if budget_position %}
+        <div class="pd-gauge" style="--at: {{ budget_position.percent }}%">
+          <div class="pd-gauge__bar"><i></i></div>
+          <div class="pd-gauge__ends"><span>{{ budget_position.low|floatformat:"0"|intcomma:False|fa_digits }}</span><span>{{ budget_position.high|floatformat:"0"|intcomma:False|fa_digits }}</span></div>
+          <p>{{ budget_position.label }} میانگین {{ budget_position.count|fa_digits }} پروژه‌ی باز هم‌دسته</p>
+        </div>
+      {% endif %}
+      {% if days_left is not None and stage is not None and stage < 3 %}
+        <p class="pd-days"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#clock"/></svg>
+          {% if days_left > 0 %}{{ days_left|fa_digits }} روز تا مهلت تحویل{% elif days_left == 0 %}مهلت تحویل امروز است{% else %}مهلت تحویل گذشته است{% endif %}</p>
+      {% endif %}
+      <svg class="pd-wave" viewBox="0 0 320 70" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 52C40 20 70 62 112 42S180 8 220 30s60 20 100-16V70H0Z"/>
+        <path d="M0 52C40 20 70 62 112 42S180 8 220 30s60 20 100-16"/>
+      </svg>
+    </section>
+
+    {% if project.skills.all %}
+      <section class="pd-card pd-skills">
+        <h2><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#spark"/></svg>مهارت‌های موردنیاز</h2>
+        {% if match %}
+          <div class="pd-match">
+            <span class="pd-ring" style="--at: {{ match.percent }}%"><b>{{ match.percent|fa_digits }}٪</b></span>
+            <p><strong>{{ match.count|fa_digits }} از {{ match.total|fa_digits }}</strong> مهارت را در پروفایلتان دارید</p>
+          </div>
+        {% endif %}
+        <ul class="pd-chips">
+          {% for skill in project.skills.all %}<li{% if match and skill.pk in match.ids %} class="is-mine" title="در پروفایل شما هست"{% endif %}>{{ skill }}</li>{% endfor %}
+        </ul>
+        {% if is_visitor and not match %}<a class="pd-hint" href="{% url 'profiles:me' %}">مهارت‌هایتان را در پروفایل بنویسید تا میزان تطابق را ببینید</a>{% endif %}
+      </section>
+    {% endif %}
+
+    {% if can_apply %}
+      <section class="pd-card pd-assistant">
+        <h2><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#chat"/></svg>دستیار هوشمند</h2>
+        <a href="{% url 'assistant:new' %}?task=analyze&amp;project={{ project.pk }}">تحلیل این پروژه <svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#arrow"/></svg></a>
+        <a href="{% url 'assistant:new' %}?task=proposal&amp;project={{ project.pk }}">کمک در نوشتن پیشنهاد <svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#arrow"/></svg></a>
+      </section>
+    {% endif %}
+
+    {% if is_visitor %}
+      <a class="pd-report" href="{% url 'reports:project' project.pk %}"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#flag"/></svg>گزارش تخلف این پروژه</a>
+    {% endif %}
+  </aside>
 </div>
 
+<div class="pd-ground">
+  <div class="mk-wrap">
+    {% if similar %}
+      <div class="mk-bar">
+        <h2>پروژه‌های مشابه</h2>
+        <a class="mk-more" href="{% url 'projects:list' %}">همه‌ی پروژه‌ها <svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#arrow"/></svg></a>
+      </div>
+      <div class="mk-cards">
+        {% for p in similar %}{% include "front/_card.html" %}{% endfor %}
+      </div>
+    {% else %}
+      <a class="mk-more" href="{% url 'projects:list' %}">بازگشت به فهرست پروژه‌ها <svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#arrow"/></svg></a>
+    {% endif %}
+  </div>
+</div>
+
+{% include "front/_floating.html" %}
 {% endblock %}

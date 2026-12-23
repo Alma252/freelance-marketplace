@@ -46,9 +46,18 @@ def topic(category):
     return "other"
 
 
+def project_topic(project):
+    return next((t for c in project.categories.all() if (t := topic(c)) != "other"), "other")
+
+
 @register.filter
 def cover(project):
     """Static path of the cover picture of a project."""
-    name = next((t for c in project.categories.all() if (t := topic(c)) != "other"), "other")
-    pictures = COVERS[name]
+    pictures = COVERS[project_topic(project)]
     return "images/covers/" + pictures[project.pk % len(pictures)]  # always the same for a project
+
+
+@register.filter
+def art(project):
+    """Static path of the illustration beside the description."""
+    return f"images/art/{project_topic(project)}.webp"

@@ -216,7 +216,9 @@ document.addEventListener("submit", function (event) {
     .then(function (data) {
       form.elements.saved.value = data.saved ? "0" : "1";
       button.setAttribute("aria-pressed", String(data.saved));
-      if (!button.classList.contains("mk-heart")) button.textContent = data.saved ? "★ ذخیره شد" : "☆ ذخیره";
+      var label = button.querySelector("span");
+      if (label) label.textContent = data.saved ? "ذخیره شد" : "ذخیره‌ی پروژه";
+      else if (!button.classList.contains("mk-heart")) button.textContent = data.saved ? "★ ذخیره شد" : "☆ ذخیره";
     })
     .catch(function () { form.submit(); })
     .then(function () { button.disabled = false; });
