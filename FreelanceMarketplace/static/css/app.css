@@ -103,3 +103,16 @@
 .interview-slots { margin-bottom: 10px; }
 .interview-past { padding: 8px 0; border-bottom: 1px solid #eef1f4; }
 .interview-past small { display: block; color: #6b7785; }
+/* icons of static/images/icons.svg */
+.mk-ic { flex: none; width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mk-ic--fill { fill: currentColor; }
+/* quick links in the header */
+.apps-menu { position: relative; }
+.apps-btn { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 12px; background: none; color: #0b1914; font-size: 1.15rem; cursor: pointer; }
+.apps-btn:hover, .apps-btn[aria-expanded="true"] { background: #e5f5ec; color: #0b7a45; }
+.apps-panel { position: absolute; z-index: 60; top: calc(100% + 12px); inset-inline-start: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 300px; padding: 12px; border: 1px solid #e3ebe7; border-radius: 18px; background: #fff; box-shadow: 0 24px 50px -18px rgba(4, 36, 27, .4); }
+.apps-panel[hidden] { display: none; }
+.apps-panel a { display: grid; justify-items: center; gap: 6px; padding: 12px 4px; border-radius: 12px; color: #34443d; font-size: .78rem; font-weight: 600; }
+.apps-panel a .mk-ic { width: 24px; height: 24px; color: #0f9d58; }
+.apps-panel a:hover { background: #effaf4; color: #0b7a45; }
+@media (max-width: 1240px) { .apps-menu { display: none; } }

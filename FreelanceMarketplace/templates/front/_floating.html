@@ -1,0 +1,10 @@
+{% load static %}
+{% static "images/icons.svg" as icons %}
+{% if not user_is_admin %}
+  <a class="mk-help" href="{% if user.is_authenticated %}{% url 'assistant:new' %}{% else %}#faq{% endif %}">
+    <i><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#chat"/></svg></i> <span>نیاز به کمک دارید؟</span>
+  </a>
+{% endif %}
+<a class="mk-top" id="to-top" href="#site-header" aria-label="بازگشت به بالا">
+  <svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#up"/></svg>
+</a>

@@ -34,6 +34,23 @@
 
     <nav class="navbar" aria-label="منوی اصلی">
 
+        {% if user.is_authenticated and not user_is_admin %}
+            {% static "images/icons.svg" as icons %}
+            <div class="apps-menu">
+                <button type="button" class="apps-btn" id="apps-btn" aria-haspopup="true" aria-expanded="false" aria-label="دسترسی سریع">
+                    <svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#apps"/></svg>
+                </button>
+                <div class="apps-panel" id="apps-panel" hidden>
+                    <a href="{% url 'wallet:detail' %}"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#wallet"/></svg>کیف پول</a>
+                    <a href="{% url 'projects:saved' %}"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#heart"/></svg>ذخیره‌شده‌ها</a>
+                    <a href="{% url 'interviews:list' %}"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#calendar"/></svg>مصاحبه‌ها</a>
+                    <a href="{% url 'proposals:invitations' %}"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#mail"/></svg>دعوت‌نامه‌ها</a>
+                    <a href="{% url 'profiles:freelancers' %}"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#users"/></svg>فریلنسرها</a>
+                    <a href="{% url 'assistant:new' %}"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#spark"/></svg>دستیار</a>
+                </div>
+            </div>
+        {% endif %}
+
         <a class="brand" href="{% url 'accounts:home' %}" aria-label="صفحه اصلی">
             <span class="brand-mark" aria-hidden="true">M</span>
             <span class="brand-text">Market Place</span>
@@ -165,7 +182,7 @@
                                 {{ user.first_name }}
                             </span>
 
-                            <span class="chev" aria-hidden="true">▾</span>
+                            <svg class="mk-ic chev" aria-hidden="true"><use href="{% static 'images/icons.svg' %}#down"/></svg>
 
                         </button>
 

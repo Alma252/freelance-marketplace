@@ -81,8 +81,8 @@ class SemanticSearchTests(MarketplaceTestCase):
     def test_new_queries_are_limited_per_user(self):
         with mock.patch.object(semantic, "QUERY_LIMIT", 1):
             self.search("گوشی")
-            self.assertNotContains(self.search("گوشی"), "search-notice")  # cached
-            self.assertContains(self.search("کالا"), "search-notice")
+            self.assertNotContains(self.search("گوشی"), "mk-notice")  # cached
+            self.assertContains(self.search("کالا"), "mk-notice")
 
     @override_settings(AI_EMBED_MODEL="")
     def test_switched_off_without_a_model(self):

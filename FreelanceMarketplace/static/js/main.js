@@ -19,26 +19,37 @@
     });
   }
 
-  // منوی کاربر (dropdown)
-  var userBtn = document.getElementById("user-btn");
-  var dropdown = document.getElementById("user-dropdown");
-  function closeDropdown() {
-    if (!dropdown) return;
-    dropdown.hidden = true;
-    userBtn.setAttribute("aria-expanded", "false");
-  }
-  if (userBtn && dropdown) {
-    userBtn.addEventListener("click", function (e) {
-      e.stopPropagation();
-      var willOpen = dropdown.hidden;
-      dropdown.hidden = !willOpen;
-      userBtn.setAttribute("aria-expanded", String(willOpen));
-    });
+  // منوهای بازشو: منوی کاربر و دسترسی سریع
+  function dropdown(buttonId, panelId) {
+    var button = document.getElementById(buttonId);
+    var panel = document.getElementById(panelId);
+    if (!button || !panel) return;
+    function set(open) {
+      panel.hidden = !open;
+      button.setAttribute("aria-expanded", String(open));
+    }
+    button.addEventListener("click", function () { set(panel.hidden); });
     document.addEventListener("click", function (e) {
-      if (!dropdown.contains(e.target)) closeDropdown();
+      if (!panel.contains(e.target) && !button.contains(e.target)) set(false);
     });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") closeDropdown();
+      if (e.key === "Escape") set(false);
+    });
+  }
+  dropdown("user-btn", "user-dropdown");
+  dropdown("apps-btn", "apps-panel");
+
+  // نوار مهارت‌های پرتقاضا: دکمه فقط وقتی لازم است دیده می‌شود
+  var strip = document.getElementById("skill-strip");
+  var next = document.getElementById("skill-next");
+  if (strip && next) {
+    var fit = function () { next.hidden = strip.scrollWidth <= strip.clientWidth + 4; };
+    fit();
+    window.addEventListener("resize", fit);
+    next.addEventListener("click", function () {
+      // در صفحه‌ی راست‌به‌چپ، scrollLeft از صفر به سمت منفی می‌رود
+      var atEnd = strip.scrollWidth - strip.clientWidth + strip.scrollLeft < 8;
+      strip.scrollTo({ left: atEnd ? 0 : strip.scrollLeft - strip.clientWidth * 0.8, behavior: "smooth" });
     });
   }
 
@@ -80,41 +91,6 @@
       }).observe(el);
     } else { run(); }
   });
-
-    // ---------- تایپ‌رایتر عنوان ----------
-  var typed = document.getElementById("typed");
-  if (typed && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    var words = ["طراحی", "برنامه‌نویسی", "تولید محتوا", "ساخت اپلیکیشن", "تحلیل داده"];
-    var wi = 0, ci = words[0].length, deleting = true;
-    (function tick() {
-      var w = words[wi];
-      typed.textContent = w.slice(0, ci);
-      var delay = deleting ? 55 : 110;
-      if (!deleting && ci === w.length) { deleting = true; delay = 1600; }
-      else if (deleting && ci === 0) { deleting = false; wi = (wi + 1) % words.length; delay = 300; }
-      else { ci += deleting ? -1 : 1; }
-      setTimeout(tick, delay);
-    })();
-  }
-
-  // ---------- پارالکس کارت‌های هیرو ----------
-  var para = document.getElementById("parallax");
-  if (para && window.matchMedia("(pointer: fine)").matches) {
-    var cards = para.querySelectorAll(".fcard");
-    var hero = para.closest(".hero-x");
-    hero.addEventListener("mousemove", function (e) {
-      var r = hero.getBoundingClientRect();
-      var x = (e.clientX - r.left) / r.width - 0.5;
-      var y = (e.clientY - r.top) / r.height - 0.5;
-      cards.forEach(function (c) {
-        var d = parseFloat(c.getAttribute("data-depth")) || 20;
-        c.style.transform = "translate(" + (-x * d) + "px," + (-y * d) + "px)";
-      });
-    });
-    hero.addEventListener("mouseleave", function () {
-      cards.forEach(function (c) { c.style.transform = ""; });
-    });
-  }
 
   // ---------- درخشش دنبال‌کننده‌ی ماوس روی کارت دسته‌بندی ----------
   document.querySelectorAll(".glow").forEach(function (el) {
@@ -240,7 +216,7 @@ document.addEventListener("submit", function (event) {
     .then(function (data) {
       form.elements.saved.value = data.saved ? "0" : "1";
       button.setAttribute("aria-pressed", String(data.saved));
-      button.textContent = data.saved ? "★ ذخیره شد" : "☆ ذخیره";
+      if (!button.classList.contains("mk-heart")) button.textContent = data.saved ? "★ ذخیره شد" : "☆ ذخیره";
     })
     .catch(function () { form.submit(); })
     .then(function () { button.disabled = false; });
