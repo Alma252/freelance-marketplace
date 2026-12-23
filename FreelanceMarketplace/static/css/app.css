@@ -92,3 +92,14 @@
 .milestone-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 10px; border-bottom: 1px solid #eef1f4; }
 .milestone-list li.is-current { background: #f0faf5; border-radius: 8px; }
 .milestone-paid { color: #16834e; }
+.interview-form .ws-form { gap: 8px; margin-top: 14px; }
+.interview-form .ws-form label { margin-top: 8px; font-weight: 600; }
+.interview-form input, .interview-form select, .interview-form textarea { width: 100%; padding: 10px 12px; border: 1px solid #d5dde5; border-radius: 10px; font: inherit; background: #fff; }
+.interview-form .errorlist { margin: 0; padding: 0; list-style: none; color: #c0392b; }
+.interview-time { font-size: 1.1rem; font-weight: 700; color: #16834e; }
+.interview-place { overflow-wrap: anywhere; }
+.interview-slots fieldset { border: 0; padding: 0; margin: 0 0 10px; }
+.interview-slots label { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+.interview-slots { margin-bottom: 10px; }
+.interview-past { padding: 8px 0; border-bottom: 1px solid #eef1f4; }
+.interview-past small { display: block; color: #6b7785; }

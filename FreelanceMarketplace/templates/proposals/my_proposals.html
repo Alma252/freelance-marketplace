@@ -33,6 +33,7 @@
           <div class="drow-badges">
             <span class="sbadge s-{{ p.status }}">{{ p.get_status_display }}</span>
             {% if p.pending_offers %}<span class="sbadge s-in_progress">قرارداد منتظر پاسخ شما</span>{% endif %}
+            {% if p.interview %}<a class="sbadge s-in_progress" href="{% url 'interviews:list' %}">{% if p.interview.starts_at %}مصاحبه: {{ p.interview.starts_at|date:"Y/m/d H:i" }}{% else %}درخواست مصاحبه: زمان را انتخاب کنید{% endif %}</a>{% endif %}
             <span class="pbadge {% if p.project.pricing_type == 'hourly' %}pbadge-gold{% else %}pbadge-green{% endif %}">{{ p.project.get_pricing_type_display }}</span>
           </div>
           <h2 class="drow-title"><a href="{% url 'projects:detail' p.project.pk %}">{{ p.project.title }}</a></h2>

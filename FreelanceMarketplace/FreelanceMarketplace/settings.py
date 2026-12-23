@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     "assistant",
     "wallet",
     "disputes",
+    "interviews",
 ]
 
 MIDDLEWARE = [

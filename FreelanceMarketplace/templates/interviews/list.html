@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}مصاحبه‌ها{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/workspace.css' %}">{% endblock %}
+
+{% block content %}
+<div class="ws">
+  <header class="ws-card ws-head">
+    <div class="ws-head__top">
+      <div>
+        <h1>مصاحبه‌ها</h1>
+        <p class="ws-hint">گفتگوهای پیش از استخدام. زمان‌ها به وقت ایران هستند.</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="ws-stack">
+    {% for i in upcoming %}
+      <article class="ws-card">
+        <div class="saved-item">
+          <div>
+            <h2><a href="{% url 'projects:detail' i.project.pk %}">{{ i.project.title }}</a></h2>
+            <small>با <a href="{% url 'profiles:public' i.other.pk %}">{{ i.other.get_full_name }}</a> · {{ i.duration_minutes }} دقیقه</small>
+          </div>
+          <span class="ws-chip">{{ i.get_status_display }}</span>
+        </div>
+
+        {% if i.status == "scheduled" %}
+          <p class="interview-time">{{ i.starts_at|date:"Y/m/d" }}، ساعت {{ i.starts_at|date:"H:i" }}</p>
+        {% endif %}
+        <p class="interview-place">روش گفتگو: {{ i.location|urlize }}</p>
+        {% if i.note %}<p>{{ i.note|linebreaksbr }}</p>{% endif %}
+
+        {% if i.status == "proposed" %}
+          {% if i.is_employer %}
+            <p class="ws-hint">زمان‌های پیشنهادی: {% for s in i.slots.all %}<span class="ws-chip">{{ s.starts_at|date:"Y/m/d H:i" }}</span> {% endfor %}</p>
+          {% elif i.choices %}
+            <form method="post" action="{% url 'interviews:accept' i.pk %}" class="interview-slots">
+              {% csrf_token %}
+              <fieldset>
+                <legend>یک زمان را انتخاب کنید</legend>
+                {% for s in i.choices %}
+                  <label><input type="radio" name="slot" value="{{ s.pk }}" required> {{ s.starts_at|date:"Y/m/d H:i" }}</label>
+                {% endfor %}
+              </fieldset>
+              <button type="submit" class="ws-btn ws-btn--primary">تأیید زمان</button>
+            </form>
+          {% else %}
+            <p class="ws-hint">زمان‌های پیشنهادی گذشته‌اند. برای زمان تازه، درخواست را رد کنید یا پیام بدهید.</p>
+          {% endif %}
+        {% endif %}
+
+        <div class="ws-actions">
+          {% if i.status == "proposed" and not i.is_employer %}
+            <form method="post" action="{% url 'interviews:decline' i.pk %}"
+                  onsubmit="return confirm('درخواست مصاحبه رد شود؟');">
+              {% csrf_token %}
+              <button type="submit" class="ws-btn ws-btn--danger">رد درخواست</button>
+            </form>
+          {% endif %}
+          {% if i.is_employer or i.status == "scheduled" %}
+            <form method="post" action="{% url 'interviews:cancel' i.pk %}"
+                  onsubmit="return confirm('مصاحبه لغو شود؟');">
+              {% csrf_token %}
+              <button type="submit" class="ws-btn ws-btn--danger">لغو مصاحبه</button>
+            </form>
+          {% endif %}
+        </div>
+      </article>
+    {% empty %}
+      <div class="ws-card"><p class="ws-hint">مصاحبه‌ی پیشِ رویی ندارید.</p></div>
+    {% endfor %}
+
+    {% if past %}
+      <section class="ws-card">
+        <h2>گذشته و لغوشده</h2>
+        {% for i in past %}
+          <div class="saved-item interview-past">
+            <div>
+              <strong>{{ i.project.title }}</strong>
+              <small>با {{ i.other.get_full_name }}{% if i.starts_at %} · {{ i.starts_at|date:"Y/m/d H:i" }}{% endif %}</small>
+            </div>
+            <span class="ws-chip">{% if i.status == "scheduled" %}برگزارشده{% else %}{{ i.get_status_display }}{% endif %}</span>
+          </div>
+        {% endfor %}
+      </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

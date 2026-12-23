@@ -67,6 +67,9 @@
           {% if p.last_offer %}
             <a href="{% url 'proposals:offer' p.last_offer.pk %}">قرارداد پیشنهادی: {{ p.last_offer.get_status_display }}</a>
           {% endif %}
+          {% if p.interview %}
+            <a href="{% url 'interviews:list' %}">مصاحبه: {% if p.interview.starts_at %}{{ p.interview.starts_at|date:"Y/m/d H:i" }}{% else %}{{ p.interview.get_status_display }}{% endif %}</a>
+          {% endif %}
         </div>
 
         {% if p.skill_list %}
@@ -93,6 +96,10 @@
               {% csrf_token %}
               <button type="submit" class="ws-btn">شروع گفتگو</button>
             </form>
+          {% endif %}
+
+          {% if p.can_decide and not p.interview %}
+            <a class="ws-btn" href="{% url 'interviews:propose' p.pk %}">زمان‌بندی مصاحبه</a>
           {% endif %}
 
           {% if p.can_decide %}

@@ -11,6 +11,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.models import is_admin
 from assistant.services import proposal_initial
+from interviews.services import active_interview
 from projects.models import Project
 from reviews.models import Review
 from accounts.ratelimit import rate_limit
@@ -92,10 +93,13 @@ def my_proposals(request):
                 "offers",
                 queryset=Offer.objects.filter(status=Offer.Status.PENDING),
                 to_attr="pending_offers",
-            )
+            ),
+            "interviews",
         )
         .order_by("-created_at")
     )
+    for p in proposals:
+        p.interview = active_interview(p)
     return render(request, "proposals/my_proposals.html", {"proposals": proposals})
 
 
@@ -128,7 +132,7 @@ def proposals_review(request, project_id):
     proposals = list(
         Proposal.objects.filter(project=project)
         .select_related("freelancer__profile")
-        .prefetch_related("freelancer__profile__skills", "offers")
+        .prefetch_related("freelancer__profile__skills", "offers", "interviews")
         .order_by("-created_at")
     )
     freelancer_ids = [p.freelancer_id for p in proposals]
@@ -152,6 +156,7 @@ def proposals_review(request, project_id):
         p.can_decide = (
             project.status == Project.Status.OPEN and p.status == Proposal.Status.PENDING
         )
+        p.interview = active_interview(p)
 
     shortlist_only = request.GET.get("show") == "shortlist"
     shortlist_count = sum(1 for p in proposals if p.shortlisted_at)
