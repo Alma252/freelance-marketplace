@@ -1,61 +1,114 @@
 {% extends "base.html" %}
-{% load static humanize %}
+{% load static humanize market %}
 {% block title %}یافتن فریلنسر{% endblock %}
+{% block body_class %}page-market page-freelancers{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/workspace.css' %}">
-<link rel="stylesheet" href="{% static 'css/panel.css' %}">
+<link rel="stylesheet" href="{% static 'css/market.css' %}">
+<link rel="stylesheet" href="{% static 'css/freelancers.css' %}">
+<script src="{% static 'js/freelancers.js' %}" defer></script>
 {% endblock %}
 
 {% block content %}
-<div class="ws">
-  <h1 class="ap-title">یافتن فریلنسر</h1>
+{% static "images/icons.svg" as icons %}
 
-  <form method="get" class="ws-card ws-stack">
-    <div class="ap-filter">
-      <div class="ws-field ap-filter__grow"><label for="q">جست‌وجو</label><input type="search" id="q" name="q" value="{{ q }}" placeholder="نام، عنوان حرفه‌ای یا معرفی"></div>
-      <div class="ws-field"><label for="availability">وضعیت همکاری</label>
-        <select id="availability" name="availability"><option value="">همه</option>{% for key, label in availabilities %}<option value="{{ key }}"{% if key == availability %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
-      <div class="ws-field"><label for="max_rate">حداکثر نرخ ساعتی (تومان)</label><input type="number" id="max_rate" name="max_rate" min="0" value="{{ max_rate|default_if_none:''|stringformat:'s' }}"></div>
-      <div class="ws-field"><label for="sort">ترتیب</label>
-        <select id="sort" name="sort">{% for key, label in sorts %}<option value="{{ key }}"{% if key == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+<section class="mk-hero fl-hero">
+  <img class="mk-hero__photo" src="{% static 'images/hero-freelancers.webp' %}" alt="" width="2048" height="1000" fetchpriority="high">
+  <div class="mk-wrap mk-hero__inner">
+    <div class="mk-hero__copy">
+      <h1>فریلنسر حرفه‌ای <span>پیدا کنید</span></h1>
+      <p class="mk-hero__lead">پروژه‌ی خود را به بهترین متخصصان بسپارید</p>
     </div>
-    <fieldset class="fl-skills">
-      <legend>مهارت‌ها <small>(فریلنسر باید همه‌ی موارد انتخاب‌شده را داشته باشد)</small></legend>
-      {% for s in skills %}<label class="fl-skill"><input type="checkbox" name="skills" value="{{ s.pk }}"{% if s.pk in chosen_ids %} checked{% endif %}><span>{{ s.name }}</span></label>{% endfor %}
-    </fieldset>
-    <div class="ws-actions">
-      <button type="submit" class="ws-btn ws-btn--primary">جست‌وجو</button>
-      {% if querystring %}<a class="ws-btn" href="{% url 'profiles:freelancers' %}">پاک کردن فیلترها</a>{% endif %}
+  </div>
+</section>
+
+<div class="mk-wrap fl-find">
+  <form method="get" id="fl-form" class="fl-panel">
+    <nav class="fl-cats" aria-label="دسته‌بندی">
+      <a href="{% url 'profiles:freelancers' %}{% if without_category %}?{{ without_category }}{% endif %}"{% if not category %} aria-current="page"{% endif %}><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#spark"/></svg>همه‌ی موارد</a>
+      {% for c in categories %}
+        <a href="?{{ without_category }}{% if without_category %}&amp;{% endif %}category={{ c.pk }}"{% if category == c %} aria-current="page"{% endif %}>
+          <svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#{{ c|topic }}"/></svg>{{ c.title }}
+        </a>
+      {% endfor %}
+    </nav>
+
+    <div class="fl-fields">
+      <label class="fl-field fl-field--search">
+        <span>جست‌وجو</span>
+        <input type="search" name="q" value="{{ q }}" placeholder="نام، عنوان حرفه‌ای یا معرفی">
+      </label>
+      <label class="fl-field">
+        <span>وضعیت همکاری</span>
+        <select name="availability">
+          <option value="">همه</option>
+          {% for key, label in availabilities %}<option value="{{ key }}"{% if key == availability %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="fl-field">
+        <span>حداکثر نرخ ساعتی (تومان)</span>
+        <input type="number" name="max_rate" min="0" value="{{ max_rate|default_if_none:''|stringformat:'s' }}">
+      </label>
+      <input type="hidden" name="sort" value="{{ sort }}">
+      {% if category %}<input type="hidden" name="category" value="{{ category.pk }}">{% endif %}
+      <button type="submit" class="mk-btn fl-submit"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#search"/></svg>جست‌وجو</button>
     </div>
+
+    {% if skills %}
+      <fieldset class="fl-skills">
+        <legend><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#sliders"/></svg>مهارت‌ها <small>فریلنسر باید همه‌ی موارد انتخاب‌شده را داشته باشد</small></legend>
+        <div class="fl-skills__list" id="fl-skills">
+          {% for s in skills %}
+            <label class="fl-skill"><input type="checkbox" name="skills" value="{{ s.pk }}"{% if s.pk in chosen_ids %} checked{% endif %}><span>{{ s.name }} <small>{{ s.people|fa_digits }}</small></span></label>
+          {% endfor %}
+        </div>
+        <button type="button" class="fl-more" id="fl-more" hidden>همه‌ی مهارت‌ها</button>
+      </fieldset>
+    {% endif %}
+
+    {% if querystring %}
+      <p class="fl-clear"><a href="{% url 'profiles:freelancers' %}">پاک کردن فیلترها</a></p>
+    {% endif %}
   </form>
+</div>
 
-  <p class="ws-hint ap-count">{{ page.paginator.count }} فریلنسر</p>
+<div class="mk-wrap fl-results" id="fl-results">
+  <div class="fl-bar">
+    <p class="fl-count"><i aria-hidden="true"></i><strong>{{ page.paginator.count|fa_digits }}</strong> فریلنسر یافت شد</p>
+    <label class="fl-sort">مرتب‌سازی:
+      <select id="fl-sort" aria-label="مرتب‌سازی">{% for key, label in sorts %}<option value="{{ key }}"{% if key == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    </label>
+    <div class="mk-views" role="group" aria-label="نحوه‌ی نمایش">
+      <button type="button" data-view="grid" aria-pressed="true" aria-label="نمایش شبکه‌ای"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#grid"/></svg></button>
+      <button type="button" data-view="list" aria-pressed="false" aria-label="نمایش فهرستی"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#list"/></svg></button>
+    </div>
+  </div>
+
   <div class="fl-grid">
+    {% if featured %}{% include "profiles/_freelancer_card.html" with p=featured highlight=True %}{% endif %}
     {% for p in page %}
-      <article class="ws-card fl-card">
-        <div class="ws-proposal__head">
-          {% include "workspace/_avatar.html" with u=p.user size="lg" %}
-          <div class="ws-proposal__who">
-            <a class="ws-party__name" href="{% url 'profiles:public' p.user_id %}">{{ p.user.get_full_name }}</a>
-            <small>{{ p.professional_title|default:"" }}</small>
-          </div>
-        </div>
-        <div class="ws-row__meta">
-          <span>{% if p.review_count %}<span class="fl-star" aria-hidden="true">★</span> {{ p.rating|floatformat:1 }} <small>({{ p.review_count }} نظر)</small>{% else %}<small>بدون نظر</small>{% endif %}</span>
-          <small>{{ p.completed }} پروژه‌ی تکمیل‌شده</small>
-          {% if p.location %}<small>{{ p.location }}</small>{% endif %}
-        </div>
-        {% if p.bio %}<p class="ws-hint">{{ p.bio|truncatechars:140 }}</p>{% endif %}
-        <div class="ws-tags fl-tags">{% for s in p.skills.all %}<span class="ws-tag{% if s.pk in chosen_ids %} ws-tag--cat{% endif %}">{{ s.name }}</span>{% endfor %}</div>
-        <div class="fl-foot">
-          <span>{% if p.hourly_rate %}<strong>{{ p.hourly_rate|floatformat:0|intcomma:False }}</strong> <small>تومان در ساعت</small>{% else %}<small>نرخ توافقی</small>{% endif %}</span>
-          <span class="ws-pill fl-pill--{{ p.availability }}">{{ p.get_availability_display }}</span>
-        </div>
-      </article>
+      {% if not featured or p.pk != featured.pk %}
+        {% include "profiles/_freelancer_card.html" with p=p %}
+      {% endif %}
     {% empty %}
-      <div class="ws-card ws-empty"><p>فریلنسری با این مشخصات پیدا نشد. مهارت کمتری انتخاب کنید یا فیلترها را پاک کنید.</p></div>
+      {% if not featured %}
+        <div class="mk-empty">
+          <svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#users"/></svg>
+          <h3>فریلنسری با این مشخصات پیدا نشد</h3>
+          <p>مهارت کمتری انتخاب کنید یا فیلترها را پاک کنید.</p>
+        </div>
+      {% endif %}
     {% endfor %}
   </div>
-  {% include "panel/_pager.html" %}
+
+  {% if page.paginator.num_pages > 1 %}
+    <nav class="mk-pager" aria-label="صفحه‌بندی">
+      {% if page.has_previous %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.previous_page_number }}">قبلی</a>{% endif %}
+      <span>صفحه‌ی {{ page.number|fa_digits }} از {{ page.paginator.num_pages|fa_digits }}</span>
+      {% if page.has_next %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.next_page_number }}">بعدی</a>{% endif %}
+    </nav>
+  {% endif %}
 </div>
+
+<div class="fl-ground" aria-hidden="true"></div>
+{% include "front/_floating.html" %}
 {% endblock %}

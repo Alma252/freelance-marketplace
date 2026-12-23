@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from accounts.models import is_admin
-from projects.models import Skill
+from projects.models import Category, Project
 from proposals.invitations import invitable_projects
 from proposals.models import Invitation
 from reviews.services import received_reviews
@@ -19,7 +19,7 @@ from workspace.storage import private_storage
 from .forms import FreelancerSearchForm, ProfileForm
 from .items import KINDS
 from .models import PortfolioItem, Profile
-from .search import SORTS, search
+from .search import SORTS, featured_freelancer, freelancer_skills, search
 from .services import (
     completed_projects,
     completion,
@@ -211,25 +211,40 @@ def freelancer_list(request):
     form.is_valid()
     d = form.cleaned_data
     chosen = list(d.get("skills") or [])
+    category = Category.objects.filter(pk=d.get("category")).first() if d.get("category") else None
     params = {
         "q": d.get("q", ""),
+        "category": category.pk if category else None,
         "availability": d.get("availability", ""),
         "max_rate": d.get("max_rate"),
         "sort": d.get("sort") or "rating",
     }
+    # the featured card only makes sense on the plain first page, not inside search results
+    plain = not (params["q"] or chosen or category or params["availability"]
+                 or params["max_rate"] is not None or request.GET.get("page"))
+    featured = featured_freelancer() if plain else None
     found = search(skill_ids=[s.pk for s in chosen], **params)
     querystring = request.GET.copy()
     querystring.pop("page", None)
+    without_category = querystring.copy()
+    without_category.pop("category", None)
     return render(
         request,
         "profiles/freelancer_list.html",
         {
             "page": Paginator(found, 12).get_page(request.GET.get("page")),
-            "skills": Skill.objects.all(),
+            "skills": freelancer_skills(),
+            "categories": Category.objects.all(),
+            "category": category,
+            "featured": featured,
+            "can_invite": not is_admin(request.user) and Project.objects.filter(
+                employer=request.user, status=Project.Status.OPEN
+            ).exists(),
             "chosen_ids": {s.pk for s in chosen},
             "availabilities": Profile.Availability.choices,
             "sorts": [(key, value[0]) for key, value in SORTS.items()],
             "querystring": querystring.urlencode(),
+            "without_category": without_category.urlencode(),
             **params,
         },
     )
