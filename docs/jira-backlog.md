@@ -64,3 +64,4 @@
 | E11 | حل اختلاف | FR-30 | `feature/dispute-management` |
 | E11 | پرداخت مرحله‌ای (Milestone) | FR-31 | `feature/milestones` |
 | E11 | زمان‌بندی مصاحبه | FR-32 | `feature/interview-scheduling` |
+| E11 | جست‌وجوی معنایی پروژه‌ها | FR-33 | `feature/semantic-search` |

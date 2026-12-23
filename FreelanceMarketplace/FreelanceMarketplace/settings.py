@@ -171,6 +171,7 @@ SITE_URL = (os.getenv("SITE_URL") or "http://127.0.0.1:8000").rstrip("/")
 AI_BASE_URL = os.getenv("AI_BASE_URL", "").rstrip("/")
 AI_API_KEY = os.getenv("AI_API_KEY", "")
 AI_MODEL = os.getenv("AI_MODEL", "")
+AI_EMBED_MODEL = os.getenv("AI_EMBED_MODEL", "")  # empty: no semantic search
 AI_TIMEOUT = int(os.getenv("AI_TIMEOUT") or 180)  # a local model on a CPU is slow
 AI_MAX_TOKENS = int(os.getenv("AI_MAX_TOKENS") or 1500)
 AI_REASONING_EFFORT = os.getenv("AI_REASONING_EFFORT", "")

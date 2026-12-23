@@ -1,11 +1,15 @@
 {% load humanize %}
+{% if notice %}<p class="search-notice" role="status">{{ notice }}</p>{% endif %}
 <div class="results-bar">
   <p class="results-count">
     <strong>{{ total }}</strong>
-    <span>پروژه پیدا شد{% if q %} برای «{{ q }}»{% endif %}</span>
+    <span>پروژه{% if by_meaning %}‌ی مرتبط{% endif %} پیدا شد{% if q %} برای «{{ q }}»{% endif %}</span>
   </p>
 
   <div class="results-inline">
+    {% if by_meaning %}
+    <span class="sort-box">مرتب‌شده بر اساس ارتباط</span>
+    {% else %}
     <label class="sort-box">
       <span>مرتب‌سازی</span>
       <select name="sort" aria-label="مرتب‌سازی پروژه‌ها">
@@ -15,6 +19,7 @@
         <option value="budget_asc" {% if sort == "budget_asc" %}selected{% endif %}>کمترین بودجه</option>
       </select>
     </label>
+    {% endif %}
   </div>
 
   {% if active_filters %}

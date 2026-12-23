@@ -34,13 +34,20 @@
         <ul id="suggest-box" class="suggest-box" role="listbox" hidden></ul>
       </div>
 
+      {% if semantic_enabled %}
+        <label class="semantic-toggle">
+          <input type="checkbox" id="semantic" name="mode" value="semantic" form="filter-form" {% if semantic_mode %}checked{% endif %}>
+          <span><strong>جست‌وجوی معنایی</strong>: پروژه‌های هم‌معنا را هم پیدا کن، حتی با کلمه‌های دیگر</span>
+        </label>
+      {% endif %}
+
       {% if categories %}
         <div class="projects-hero__tags">
           <span>محبوب:</span>
           {% for c in categories|slice:":6" %}
             <a href="?category={{ c.id }}">{{ c.title }}</a>
           {% endfor %}
-          <span class="projects-hero__stat"><strong>{{ total }}</strong> پروژه‌ی باز</span>
+          <span class="projects-hero__stat"><strong>{{ open_total }}</strong> پروژه‌ی باز</span>
         </div>
       {% endif %}
     </div>
@@ -302,10 +309,15 @@
     suggestTimer = window.setTimeout(loadSuggestions, 250);
   }
 
+  // semantic search asks the AI model, so it waits for Enter or the search button
+  const semantic = document.getElementById("semantic");
+
   input.addEventListener("input", function () {
-    scheduleResults();
+    if (!semantic || !semantic.checked) scheduleResults();
     scheduleSuggestions();
   });
+
+  if (semantic) semantic.addEventListener("change", loadResults);
 
   form.addEventListener("submit", function (event) {
     event.preventDefault();

@@ -506,3 +506,7 @@ body.page-projects .messages { width: min(100% - 32px, 1240px); margin: 1rem aut
   #results.is-loading .pcard { animation: none; }
   .pcard, .pcard-cta svg { transition: none; }
 }
+
+.semantic-toggle { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: .9rem; cursor: pointer; }
+.semantic-toggle input { flex-shrink: 0; width: 18px; height: 18px; accent-color: #0f9d6e; }
+.search-notice { padding: 10px 14px; border-radius: 10px; background: #fff6e0; color: #7a5200; }

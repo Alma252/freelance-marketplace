@@ -5,6 +5,7 @@ Automation workflows. `manage.py run_automations` runs them once, or in a loop.
   2. remind_deadlines    : reminds both sides before a contract is due
   3. send_weekly_report  : last week's activity, for every active admin
   4. remind_interviews   : reminds both sides a day before an interview
+  5. index_projects      : vectors of new or changed projects, for semantic search
 
 Running them more often than needed is harmless: UNIQUE(user_id, dedupe_key) makes
 sure that a reminder or a report is created only once, also with parallel workers.
@@ -19,7 +20,9 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import Admin, User
+from assistant.client import AIError
 from interviews.models import Interview
+from projects import semantic
 from projects.models import Project
 from proposals.models import Contract, Proposal
 
@@ -199,6 +202,15 @@ def send_weekly_report(today=None):
     )
 
 
+def index_projects(limit=100):
+    if not semantic.enabled():
+        return 0
+    try:
+        return semantic.index(Project.objects.public(), limit)
+    except AIError:  # the client has logged it; the next run tries again
+        return 0
+
+
 def run_all():
     """Reminders and reports first, so that their e-mails leave in the same run."""
     result = {}
@@ -207,6 +219,7 @@ def run_all():
         ("interviews", remind_interviews),
         ("reports", send_weekly_report),
         ("emails", send_pending_emails),
+        ("search_index", index_projects),
     ):
         try:
             result[name] = job()

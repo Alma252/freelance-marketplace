@@ -4,6 +4,8 @@ Talks to the language model over the OpenAI-compatible "chat completions" API.
 Both free options of this project offer that API, so only the settings differ:
   * Ollama on this machine          AI_BASE_URL=http://127.0.0.1:11434/v1
   * Cloudflare Workers AI           AI_BASE_URL=https://api.cloudflare.com/client/v4/accounts/<id>/ai/v1
+
+Semantic search uses the "embeddings" API of the same service (model AI_EMBED_MODEL).
 """
 import json
 import logging
@@ -15,20 +17,22 @@ from django.conf import settings
 
 logger = logging.getLogger(__name__)
 
+EMBED_TIMEOUT = 30  # a search must not hang as long as a chat answer may
+
 
 class AIError(Exception):
     """`str(e)` is a Persian message that is safe to show to the user."""
 
 
-def _post(payload):
+def _post(payload, path="chat/completions", timeout=None):
     headers = {"Content-Type": "application/json"}
     if settings.AI_API_KEY:
         headers["Authorization"] = f"Bearer {settings.AI_API_KEY}"
     request = Request(
-        f"{settings.AI_BASE_URL}/chat/completions",
+        f"{settings.AI_BASE_URL}/{path}",
         data=json.dumps(payload).encode(), headers=headers,
     )
-    with urlopen(request, timeout=settings.AI_TIMEOUT) as response:
+    with urlopen(request, timeout=timeout or settings.AI_TIMEOUT) as response:
         return json.load(response)
 
 
@@ -69,6 +73,25 @@ def complete(messages, schema=None):
     if not text:
         raise AIError("دستیار پاسخی نداد. درخواست را کمی واضح‌تر بنویسید.")
     return text
+
+
+def embed(texts):
+    """One vector (list of floats) for each text."""
+    try:
+        answer = _post(
+            {"model": settings.AI_EMBED_MODEL, "input": texts},
+            path="embeddings", timeout=EMBED_TIMEOUT,
+        )
+        vectors = [d["embedding"] for d in sorted(answer["data"], key=lambda d: d["index"])]
+        if len(vectors) != len(texts):
+            raise ValueError("wrong number of vectors")
+    except HTTPError as e:
+        logger.error("Embedding service answered %s: %s", e.code, e.read(500))
+        raise AIError("جست‌وجوی معنایی الان در دسترس نیست.") from e
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        logger.error("Embedding service failed: %r", e)
+        raise AIError("جست‌وجوی معنایی الان در دسترس نیست.") from e
+    return vectors
 
 
 def parse_json(text):

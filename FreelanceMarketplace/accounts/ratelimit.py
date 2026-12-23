@@ -17,6 +17,21 @@ def get_client_ip(request):
     return request.META.get("REMOTE_ADDR", "unknown")
 
 
+def over_limit(scope, ident, limit, window):
+    """
+    Count one use. Returns 0 while allowed, otherwise the seconds to wait
+    (at most `limit` uses in `window` seconds).
+    """
+    key = f"rl:{scope}:{ident}"
+    now = time.time()
+    hits = [t for t in cache.get(key, []) if now - t < window]
+    if len(hits) >= limit:
+        return int(window - (now - hits[0])) + 1
+    hits.append(now)
+    cache.set(key, hits, window)
+    return 0
+
+
 def rate_limit(scope, limit, window, key_func=None):
     """محدودیت تعداد درخواست‌های POST در بازه‌ی window ثانیه."""
 
@@ -27,13 +42,9 @@ def rate_limit(scope, limit, window, key_func=None):
                 return view(request, *args, **kwargs)
 
             ident = key_func(request) if key_func else get_client_ip(request)
-            key = f"rl:{scope}:{ident}"
-            now = time.time()
-            hits = [t for t in cache.get(key, []) if now - t < window]
-
-            if len(hits) >= limit:
+            retry_after = over_limit(scope, ident, limit, window)
+            if retry_after:
                 logger.warning("Rate limit reached: %s from %s", scope, get_client_ip(request))
-                retry_after = int(window - (now - hits[0])) + 1
                 response = render(
                     request,
                     "accounts/too_many_requests.html",
@@ -43,8 +54,6 @@ def rate_limit(scope, limit, window, key_func=None):
                 response["Retry-After"] = str(retry_after)
                 return response
 
-            hits.append(now)
-            cache.set(key, hits, window)
             return view(request, *args, **kwargs)
 
         return wrapper
