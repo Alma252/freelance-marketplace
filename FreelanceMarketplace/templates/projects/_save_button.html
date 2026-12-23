@@ -1,4 +1,4 @@
-{# needs: project, saved; heart=True: only the icon, on a card. main.js sends it without reloading the page #}
+{# needs: project, saved; heart=True: only the icon, on a card; wide=True: icon and text, on the project page. main.js sends it without reloading the page #}
 {% load static %}
 <form method="post" action="{% url 'projects:save' project.pk %}" class="save-form" data-save>
   {% csrf_token %}
@@ -8,6 +8,8 @@
     <button type="submit" class="mk-heart" aria-pressed="{{ saved|yesno:'true,false' }}" aria-label="ذخیره‌ی پروژه" title="ذخیره‌ی پروژه">
       <svg class="mk-ic" aria-hidden="true"><use href="{% static 'images/icons.svg' %}#heart"/></svg>
     </button>
+  {% elif wide %}
+    <button type="submit" class="pd-quiet" aria-pressed="{{ saved|yesno:'true,false' }}"><svg class="mk-ic" aria-hidden="true"><use href="{% static 'images/icons.svg' %}#heart"/></svg><span>{{ saved|yesno:'ذخیره شد,ذخیره‌ی پروژه' }}</span></button>
   {% else %}
     <button type="submit" class="save-btn" aria-pressed="{{ saved|yesno:'true,false' }}">{{ saved|yesno:'★ ذخیره شد,☆ ذخیره' }}</button>
   {% endif %}
