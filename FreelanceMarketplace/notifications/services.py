@@ -220,7 +220,7 @@ def on_escrow_unfunded(project, offer):
 
 
 def on_escrow_closed(project, escrow, freelancer_id):
-    amount = f"{escrow.amount:,.0f} تومان"
+    amount = f"{escrow.remaining:,.0f} تومان"
     if escrow.status == "released":
         notify(
             freelancer_id, K.PROJECT, f"دستمزد «{project.title}» واریز شد",
@@ -258,3 +258,12 @@ def on_dispute_closed(project, dispute, party_ids):
             user_id, K.MODERATION, title, body=dispute.admin_note,
             url=_workspace_url(project), email=True,
         )
+
+
+# ---------------------------------------------------------------- milestones
+def on_milestone_approved(project, milestone, freelancer_id):
+    notify(
+        freelancer_id, K.DELIVERY, f"مرحله‌ی «{milestone.title}» تأیید شد",
+        body=f"پروژه‌ی «{project.title}»، مبلغ مرحله: {milestone.amount:,.0f} تومان",
+        url=_workspace_url(project), email=True,
+    )

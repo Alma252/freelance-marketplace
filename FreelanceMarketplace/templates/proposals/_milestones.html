@@ -1,0 +1,9 @@
+{% load humanize %}
+<ol class="milestone-list">
+  {% for m in milestones %}
+    <li{% if m.pk == current_milestone.pk %} class="is-current"{% endif %}>
+      <span>{{ m.position }}. {{ m.title }}</span>
+      <span>{{ m.amount|floatformat:0|intcomma:False }} تومان{% if m.paid_at %} · <strong class="milestone-paid">تأیید شد</strong>{% elif m.pk == current_milestone.pk %} · مرحله‌ی فعلی{% endif %}</span>
+    </li>
+  {% endfor %}
+</ol>

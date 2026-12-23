@@ -1,5 +1,5 @@
 from django.core.cache import cache
-from django.db import DatabaseError, transaction
+from django.db import DatabaseError, connection, transaction
 from django.urls import reverse
 
 from FreelanceMarketplace.testing import MarketplaceTestCase
@@ -7,7 +7,7 @@ from notifications.models import Notification
 from projects.lifecycle import EMPLOYER, IllegalTransition, transition_project
 from projects.models import Project
 from proposals import services as hiring
-from proposals.models import Contract, Offer
+from proposals.models import Contract, Milestone, Offer
 from workspace.deliveries import approve_delivery, submit_delivery
 
 from . import services
@@ -139,3 +139,90 @@ class WalletPageTests(MarketplaceTestCase):
         self.client.force_login(self.admin)
         self.assertEqual(self.client.get(reverse("wallet:detail")).status_code, 403)
         self.assertEqual(self.post("deposit", self.admin, 50_000).status_code, 403)
+
+
+class MilestoneTests(MarketplaceTestCase):
+    """950 split into 400 + 550."""
+
+    PARTS = [("طراحی", 400), ("پیاده‌سازی", 550)]
+
+    def sign(self):
+        offer = self.make_offer(self.sara_proposal, milestones=self.PARTS)
+        hiring.accept_offer(offer.pk)
+
+    def deliver_and_approve(self):
+        delivery = submit_delivery(
+            self.project.pk, self.sara,
+            title="Work", description="Done", result_url="https://example.com", uploaded=None,
+        )
+        return approve_delivery(self.project.pk, delivery.pk)
+
+    def status(self):
+        return Project.objects.get(pk=self.project.pk).status
+
+    def test_each_approval_pays_its_part(self):
+        self.sign()
+        self.assertFalse(self.deliver_and_approve())
+        self.assertEqual(self.status(), "in_progress")
+        self.assertEqual(services.balance(self.sara), 400)
+        self.assertEqual(services.held_amount(self.employer), 550)
+        self.assertTrue(self.deliver_and_approve())
+        self.assertEqual(self.status(), "completed")
+        self.assertEqual(services.balance(self.sara), 950)
+        self.assertEqual(Escrow.objects.get().status, "released")
+        self.assertEqual(Transaction.objects.filter(user=self.sara).count(), 2)
+
+    def test_cancelling_between_milestones_refunds_the_rest(self):
+        self.sign()
+        self.deliver_and_approve()
+        transition_project(self.project.pk, Project.Status.CANCELLED, EMPLOYER)
+        self.assertEqual(services.balance(self.sara), 400)
+        self.assertEqual(services.balance(self.employer), 100_000 - 400)
+
+    def test_after_the_freelancer_returns_the_money_nothing_more_is_paid(self):
+        self.sign()
+        self.deliver_and_approve()
+        services.give_back(self.project.pk, self.sara.pk)
+        self.deliver_and_approve()
+        self.assertEqual(services.balance(self.sara), 400)
+        self.assertEqual(services.balance(self.employer), 100_000 - 400)
+
+    def test_the_parts_must_add_up(self):
+        for parts in ([("a", 400), ("b", 400)], [("a", 950)]):
+            with self.assertRaises(hiring.HiringError):
+                self.make_offer(self.sara_proposal, milestones=parts)
+        self.assertFalse(Offer.objects.exists())
+
+    def test_the_database_guards_the_milestones(self):
+        self.sign()
+        forbidden = [
+            lambda: Milestone.objects.update(amount=1),
+            lambda: Milestone.objects.all().delete(),
+            lambda: Escrow.objects.update(released_amount=400),  # nothing approved yet
+            lambda: Project.objects.filter(pk=self.project.pk).update(status="completed"),
+        ]
+        for action in forbidden:
+            with self.assertRaises(DatabaseError), transaction.atomic():
+                action()
+        self.assertEqual(services.balance(self.sara), 0)
+
+    def test_the_database_checks_the_sum_at_commit(self):
+        offer = self.make_offer(self.sara_proposal)
+        with self.assertRaises(DatabaseError), transaction.atomic():
+            Milestone.objects.create(offer=offer, position=1, title="only one", amount=950)
+            connection.cursor().execute("SET CONSTRAINTS ALL IMMEDIATE")
+
+    def test_offer_form_and_pages(self):
+        self.client.force_login(self.employer)
+        url = reverse("proposals:offer_create", args=[self.sara_proposal.pk])
+        data = {
+            "amount": "950", "duration_days": "7", "terms": "Terms",
+            "milestone_title_1": "طراحی", "milestone_amount_1": "400",
+            "milestone_title_2": "پیاده‌سازی", "milestone_amount_2": "500",
+        }
+        self.assertContains(self.client.post(url, data), "برابر مبلغ قرارداد")
+        response = self.client.post(url, {**data, "milestone_amount_2": "550"}, follow=True)
+        self.assertContains(response, "مراحل پرداخت")
+        hiring.accept_offer(Offer.objects.get().pk)
+        workspace = reverse("workspace:detail", args=[self.project.pk])
+        self.assertContains(self.client.get(workspace), "مرحله‌ی فعلی")

@@ -237,7 +237,11 @@ def offer_create(request, pk):
     else:
         form = OfferForm(
             project=project,
-            initial={"amount": proposal.amount, "duration_days": proposal.estimated_days},
+            initial={
+                # "9000000" rather than "9000000.00" in the number input.
+                "amount": int(proposal.amount) if proposal.amount == int(proposal.amount) else proposal.amount,
+                "duration_days": proposal.estimated_days,
+            },
         )
     return render(
         request,

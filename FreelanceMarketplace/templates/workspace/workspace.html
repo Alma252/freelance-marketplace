@@ -76,8 +76,11 @@
       <div>
         <strong>پرداخت امن: {{ escrow.amount|floatformat:0|intcomma:False }} تومان</strong>
         <span class="ws-chip">{{ escrow.get_status_display }}</span>
+        {% if escrow.released_amount and escrow.status != "released" %}
+          <p class="ws-hint">{{ escrow.released_amount|floatformat:0|intcomma:False }} تومان آن پرداخت شده و {{ escrow.remaining|floatformat:0|intcomma:False }} تومان {% if escrow.status == "refunded" %}به کارفرما برگشته است{% else %}باقی مانده است{% endif %}.</p>
+        {% endif %}
         {% if escrow.status == "held" %}
-          <p class="ws-hint">با تأیید تحویل، این مبلغ به فریلنسر پرداخت می‌شود.</p>
+          <p class="ws-hint">{% if milestones %}با تأیید هر مرحله، سهم همان مرحله به فریلنسر پرداخت می‌شود.{% else %}با تأیید تحویل، این مبلغ به فریلنسر پرداخت می‌شود.{% endif %}</p>
         {% endif %}
       </div>
       {% if escrow.status == "held" and ws.role == "freelancer" %}
@@ -87,6 +90,13 @@
           <button type="submit" class="ws-btn ws-btn--danger">بازگرداندن مبلغ به کارفرما</button>
         </form>
       {% endif %}
+    </section>
+  {% endif %}
+
+  {% if milestones %}
+    <section class="ws-card milestone-card">
+      <strong>مراحل پروژه</strong>
+      {% include "proposals/_milestones.html" %}
     </section>
   {% endif %}
 
@@ -157,9 +167,9 @@
               {% if can_review and d.pk == pending_delivery.pk %}
                 <div class="ws-review-actions">
                   <form method="post" action="{% url 'workspace:delivery_approve' project.pk d.pk %}"
-                        onsubmit="return confirm('نتیجه‌ی کار تأیید نهایی شود؟ پس از تأیید، پروژه تکمیل می‌شود و دیگر قابل تغییر نیست.');">
+                        onsubmit="return confirm('{% if current_milestone and not is_last_milestone %}این مرحله تأیید شود؟{% if escrow.status == 'held' %} سهم آن همین حالا پرداخت می‌شود.{% endif %}{% else %}نتیجه‌ی کار تأیید نهایی شود؟ پس از تأیید، پروژه تکمیل می‌شود و دیگر قابل تغییر نیست.{% endif %}');">
                     {% csrf_token %}
-                    <button type="submit" class="ws-btn ws-btn--primary">تأیید نهایی</button>
+                    <button type="submit" class="ws-btn ws-btn--primary">{% if current_milestone and not is_last_milestone %}تأیید این مرحله{% else %}تأیید نهایی{% endif %}</button>
                   </form>
                   <details class="ws-revise">
                     <summary class="ws-btn">درخواست اصلاح</summary>

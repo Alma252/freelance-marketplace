@@ -18,7 +18,7 @@ from projects.models import Project
 from wallet import services as wallet
 from workspace.models import Conversation
 
-from .models import Contract, Offer, Proposal
+from .models import Contract, Milestone, Offer, Proposal
 
 
 class HiringError(Exception):
@@ -105,13 +105,19 @@ def start_conversation(proposal_id):
 
 # --------------------------------------------------------------------- offers
 @transaction.atomic
-def send_offer(proposal_id, *, amount, duration_days, terms):
+def send_offer(proposal_id, *, amount, duration_days, terms, milestones=()):
+    """`milestones`: optional [(title, amount), ...] that split a fixed price."""
     project, proposal = _lock(proposal_id)
     _require_negotiable(project, proposal)
     if Offer.objects.filter(proposal=proposal, status=Offer.Status.PENDING).exists():
         raise HiringError(
             "یک پیشنهاد قرارداد در انتظار پاسخ دارید. برای تغییر شرایط، اول آن را پس بگیرید."
         )
+    if milestones:
+        if not wallet.uses_escrow(project):
+            raise HiringError("مرحله‌بندی فقط برای پروژه‌ی قیمت ثابت است.")
+        if not 2 <= len(milestones) <= 5 or sum(part for _, part in milestones) != amount:
+            raise HiringError("۲ تا ۵ مرحله تعریف کنید که جمع مبلغشان برابر مبلغ قرارداد باشد.")
     if wallet.uses_escrow(project) and amount > wallet.balance(project.employer):
         raise InsufficientFunds(
             "موجودی کیف پول شما کمتر از مبلغ قرارداد است. اول کیف پول را شارژ کنید؛ "
@@ -119,6 +125,10 @@ def send_offer(proposal_id, *, amount, duration_days, terms):
         )
     offer = Offer.objects.create(
         proposal=proposal, amount=amount, duration_days=duration_days, terms=terms
+    )
+    Milestone.objects.bulk_create(
+        Milestone(offer=offer, position=i, title=title, amount=part)
+        for i, (title, part) in enumerate(milestones, start=1)
     )
     notifications.on_offer_sent(project, offer)
     return offer

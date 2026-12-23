@@ -30,6 +30,15 @@
         {% if offer.duration_days %}<div><dt>زمان انجام</dt><dd>{{ offer.duration_days }} روز از زمان پذیرش</dd></div>{% endif %}
       </dl>
 
+      {% with milestones=offer.milestones.all %}
+        {% if milestones %}
+          <div>
+            <h2 class="ws-card__title">مراحل پرداخت</h2>
+            {% include "proposals/_milestones.html" %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
       <div>
         <h2 class="ws-card__title">شرایط و توضیحات</h2>
         <p class="ws-prose">{{ offer.terms|linebreaksbr }}</p>

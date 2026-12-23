@@ -84,3 +84,11 @@
 .dispute-card summary { cursor: pointer; }
 .dispute-card textarea, .ws-form textarea[name="note"] { width: 100%; }
 .dispute-delivery { padding: 10px 0; border-bottom: 1px solid #eef1f4; }
+.milestone-fields summary { cursor: pointer; }
+.milestone-row { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-bottom: 8px; }
+.milestone-row input { min-width: 0; padding: 8px 12px; border: 1px solid #d5dde5; border-radius: 10px; font: inherit; }
+.milestone-card { margin-bottom: 16px; }
+.milestone-list { margin: 8px 0 0; padding: 0; list-style: none; }
+.milestone-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 10px; border-bottom: 1px solid #eef1f4; }
+.milestone-list li.is-current { background: #f0faf5; border-radius: 8px; }
+.milestone-paid { color: #16834e; }
