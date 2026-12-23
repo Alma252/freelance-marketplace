@@ -58,3 +58,5 @@
 | E10 استقرار | Docker، Compose و تنظیمات محیط | NFR-09 | `feature/deployment` |
 | E10 | CI، Health Check، لاگ و صفحه‌های خطا | NFR-10 | `feature/deployment` |
 | E10 | به‌روزرسانی README، نیازمندی‌ها و ERD | — | `feature/deployment` |
+| E11 قابلیت‌های تکمیلی | ذخیره‌ی پروژه | FR-27 | `feature/saved-projects` |
+| E11 | دعوت از فریلنسر | FR-28 | `feature/freelancer-invitation` |

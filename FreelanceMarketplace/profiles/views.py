@@ -11,6 +11,8 @@ from django.views.decorators.http import require_POST
 
 from accounts.models import is_admin
 from projects.models import Skill
+from proposals.invitations import invitable_projects
+from proposals.models import Invitation
 from reviews.services import received_reviews
 from workspace.storage import private_storage
 
@@ -255,6 +257,10 @@ def profile_public(request, user_id):
             "completed": completed_projects(target),
             "page": page,
             "is_me": target.pk == request.user.pk,
+            "invitable": invitable_projects(request.user, target) if target != request.user else [],
+            "sent_invitations": Invitation.objects.filter(
+                project__employer=request.user, freelancer=target
+            ).select_related("project"),
         },
     )
 

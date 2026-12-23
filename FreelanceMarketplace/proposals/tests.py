@@ -1,6 +1,7 @@
 from datetime import timedelta
 from unittest import mock
 
+from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
@@ -8,10 +9,11 @@ from django.utils import timezone
 from FreelanceMarketplace.testing import MarketplaceTestCase
 from projects.lifecycle import EMPLOYER, transition_project
 from projects.models import Project
+from notifications.models import Notification
 from workspace.models import Conversation
 
 from . import services
-from .models import Contract, Offer, Proposal
+from .models import Contract, Invitation, Offer, Proposal
 
 
 class ProposalSubmitTests(MarketplaceTestCase):
@@ -211,3 +213,71 @@ class ContractTests(MarketplaceTestCase):
             Contract.objects.filter(pk=contract.pk).update(due_date=None)
         with self.assertRaises(IntegrityError), transaction.atomic():
             Offer.objects.filter(pk=contract.offer_id).update(amount=1)
+
+
+class InvitationTests(MarketplaceTestCase):
+    def invite(self, user, target, project=None, message="بیا همکاری کنیم"):
+        cache.clear()  # the rate limiter counts in the cache
+        self.client.force_login(user)
+        return self.client.post(
+            reverse("proposals:invite", args=[target.pk]),
+            {"project": (project or self.project).pk, "message": message},
+        )
+
+    def test_invited_freelancer_is_notified_and_sees_the_message(self):
+        self.invite(self.employer, self.stranger)
+        invitation = Invitation.objects.get()
+        self.assertEqual(invitation.status, "pending")
+        self.assertTrue(Notification.objects.filter(user=self.stranger).exists())
+        self.client.force_login(self.stranger)
+        for url in (reverse("proposals:invitations"),
+                    reverse("projects:detail", args=[self.project.pk])):
+            self.assertContains(self.client.get(url), "بیا همکاری کنیم")
+
+    def test_sending_a_proposal_answers_the_invitation(self):
+        self.invite(self.employer, self.stranger)
+        self.make_proposal(self.project, self.stranger)
+        self.assertEqual(Invitation.objects.get().status, "applied")
+
+    def test_declined_invitation_cannot_be_sent_again(self):
+        self.invite(self.employer, self.stranger)
+        invitation = Invitation.objects.get()
+        self.client.force_login(self.stranger)
+        self.client.post(reverse("proposals:invitation_decline", args=[invitation.pk]))
+        invitation.refresh_from_db()
+        self.assertEqual(invitation.status, "declined")
+        self.assertTrue(Notification.objects.filter(user=self.employer, title__contains="رد شد").exists())
+        self.invite(self.employer, self.stranger)
+        self.assertEqual(Invitation.objects.count(), 1)
+
+    def test_only_the_owner_of_an_open_project_invites(self):
+        draft = self.make_project(self.employer, status=Project.Status.DRAFT)
+        self.invite(self.sara, self.stranger)              # not the owner
+        self.invite(self.employer, self.stranger, draft)   # not open
+        self.invite(self.employer, self.employer)          # himself
+        self.invite(self.employer, self.admin)             # an admin
+        self.invite(self.employer, self.sara)              # already sent a proposal
+        self.assertFalse(Invitation.objects.exists())
+
+    def test_others_cannot_decline_or_read_the_invitation(self):
+        self.invite(self.employer, self.stranger)
+        invitation = Invitation.objects.get()
+        self.client.force_login(self.reza)
+        response = self.client.post(
+            reverse("proposals:invitation_decline", args=[invitation.pk])
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertNotContains(self.client.get(reverse("proposals:invitations")), "بیا همکاری کنیم")
+
+    def test_the_database_refuses_a_second_answer(self):
+        self.invite(self.employer, self.stranger)
+        self.make_proposal(self.project, self.stranger)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Invitation.objects.update(status="pending")
+
+    def test_profile_offers_only_projects_that_can_still_be_invited(self):
+        self.client.force_login(self.employer)
+        url = reverse("profiles:public", args=[self.stranger.pk])
+        self.assertContains(self.client.get(url), "ارسال دعوت")
+        self.invite(self.employer, self.stranger)
+        self.assertNotContains(self.client.get(url), "ارسال دعوت")

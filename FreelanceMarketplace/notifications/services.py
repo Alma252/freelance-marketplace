@@ -190,3 +190,20 @@ def on_report_closed(report):
         report.reporter_id, K.MODERATION, f"گزارش شما بررسی شد: {report.target_label}",
         body=f"نتیجه: {report.get_status_display()}", url=reverse("reports:mine"),
     )
+
+
+# ---------------------------------------------------------------- invitations
+def on_invitation(project, invitation):
+    notify(
+        invitation.freelancer_id, K.PROJECT, f"دعوت به پروژه‌ی «{project.title}»",
+        body="کارفرما از شما خواسته است برای این پروژه پیشنهاد بفرستید.",
+        url=reverse("projects:detail", args=[project.pk]), email=True,
+    )
+
+
+def on_invitation_declined(project, invitation):
+    notify(
+        project.employer_id, K.PROJECT, f"دعوت شما برای «{project.title}» رد شد",
+        body=f"{invitation.freelancer.get_full_name()} دعوت را نپذیرفت.",
+        url=reverse("proposals:review", args=[project.pk]),
+    )

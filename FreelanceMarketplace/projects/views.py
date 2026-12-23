@@ -13,7 +13,7 @@ from decimal import Decimal, InvalidOperation
 
 from accounts.models import is_admin
 from assistant.services import project_initial
-from proposals.models import Proposal
+from proposals.models import Invitation, Proposal
 
 from .access import get_visible_project
 from .forms import ProjectForm
@@ -191,6 +191,9 @@ def project_detail(request, pk):
             "existing_proposal": existing,
             "user_is_admin": is_admin(request.user),
             "can_open_workspace": can_open_workspace,
+            "invitation": Invitation.objects.filter(
+                project=project, freelancer=request.user
+            ).first(),
             "is_saved": SavedProject.objects.filter(user=request.user, project=project).exists(),
         },
     )

@@ -24,6 +24,19 @@
     </div>
   </header>
 
+  {% if project.status == "open" or invitations %}
+    <section class="ws-card">
+      <p class="ws-hint">
+        {% if project.status == "open" %}برای دعوت، <a href="{% url 'profiles:freelancers' %}">یک فریلنسر پیدا کنید</a> و از صفحه‌ی پروفایلش دعوتش کنید.{% endif %}
+      </p>
+      {% if invitations %}
+        <p><strong>دعوت‌شده‌ها:</strong>
+          {% for i in invitations %}<a class="ws-chip" href="{% url 'profiles:public' i.freelancer_id %}">{{ i.freelancer.get_full_name }}: {{ i.get_status_display }}</a> {% endfor %}
+        </p>
+      {% endif %}
+    </section>
+  {% endif %}
+
   <nav class="ws-tabs" aria-label="فیلتر پیشنهادها">
     <a class="ws-tab" href="{% url 'proposals:review' project.pk %}" {% if not shortlist_only %}aria-current="page"{% endif %}>همه ({{ total }})</a>
     <a class="ws-tab" href="?show=shortlist" {% if shortlist_only %}aria-current="page"{% endif %}>★ فهرست منتخب ({{ shortlist_count }})</a>

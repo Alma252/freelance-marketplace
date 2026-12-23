@@ -285,6 +285,21 @@
 
                     {% else %}
 
+                        {% if invitation %}
+                            <div class="invite-box">
+                                <strong>کارفرما شما را به این پروژه دعوت کرده است.</strong>
+                                {% if invitation.message %}<p>{{ invitation.message|linebreaksbr }}</p>{% endif %}
+                                {% if invitation.status == "pending" %}
+                                    <form method="post" action="{% url 'proposals:invitation_decline' invitation.pk %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="save-btn">رد دعوت</button>
+                                    </form>
+                                {% else %}
+                                    <p>{{ invitation.get_status_display }}</p>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+
                         <a class="submit-proposal-button"
                            href="{% url 'proposals:submit' project.pk %}">
                             ارسال پیشنهاد

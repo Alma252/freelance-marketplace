@@ -295,8 +295,10 @@ ul { margin: 0; padding: 0; list-style: none; }
   .nav-menu {
     display: none; position: absolute; inset-inline: 0; top: 68px; flex-direction: column; align-items: stretch;
     background: #fff; border-bottom: 1px solid var(--line); box-shadow: var(--shadow-md); padding: 1rem;
+    max-height: calc(100vh - 68px); overflow-y: auto;
   }
   .nav-menu.open { display: flex; }
+  .nav-menu > * { flex-shrink: 0; }
   .nav-links { flex-direction: column; align-items: stretch; }
   .nav-auth { flex-direction: column; align-items: stretch; }
   .nav-auth .btn { width: 100%; }
