@@ -1,6 +1,6 @@
 /* Profile pages: profile.html (editor), public_profile.html, item_form.html.
    Every rule is scoped under .pf, so nothing else on the site is affected. */
-body:has(.pf) { background: #f4f6f8; }
+body:not(.page-market):has(.pf) { background: #f4f6f8; }
 
 .pf {
   --card: #fff; --line: #e3e8ee; --text: #1b2433; --muted: #667085;

@@ -1,11 +1,16 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}{% if obj %}ویرایش{% else %}افزودن{% endif %} {{ kind.singular }}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/profile.css' %}">{% endblock %}
+{% block body_class %}page-market page-profile{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/market.css' %}">
+<link rel="stylesheet" href="{% static 'css/profile.css' %}">
+<link rel="stylesheet" href="{% static 'css/profile-edit.css' %}">
+{% endblock %}
 
 {% block content %}
-<div class="pf">
-  <div class="pf-card" style="max-width:720px;margin:0 auto">
+<div class="pf pe pe-item">
+  <div class="pf-card">
     <div class="pf-card__head"><h1 class="pf-card__title" style="font-size:1.25rem">{% if obj %}ویرایش{% else %}افزودن{% endif %} {{ kind.singular }}</h1></div>
 
     <form method="post"{% if kind.has_image %} enctype="multipart/form-data"{% endif %} class="pf-form">

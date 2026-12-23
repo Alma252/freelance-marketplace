@@ -7,6 +7,7 @@ from proposals.models import Proposal
 
 from .conversations import MessagingError, send_message
 from .models import Conversation, Message
+from .deliveries import submit_delivery
 from .services import incoming_unread, unread_by_project
 
 
@@ -152,3 +153,29 @@ class PageTests(MarketplaceTestCase):
         self.client.force_login(self.employer)
         url = reverse("proposals:review", args=[self.project.pk])
         self.assertContains(self.client.get(url), "ورود به فضای کاری")
+
+
+class WorkspaceListTests(MarketplaceTestCase):
+    def test_the_list_shows_the_partner_and_whose_turn_it_is(self):
+        self.sign_contract()
+        self.client.force_login(self.employer)
+        page = self.client.get(reverse("workspace:list"))
+        self.assertContains(page, self.sara.get_full_name())
+        self.assertEqual(page.context["counts"], {"all": 1, "active": 1, "turn": 0, "done": 0, "unread": 0})
+        self.client.force_login(self.sara)
+        card = self.client.get(reverse("workspace:list")).context["projects"][0]
+        self.assertTrue(card.my_turn)  # the freelancer has to do the work
+        self.assertEqual(card.partner, self.employer)
+
+    def test_a_delivery_moves_the_turn_to_the_employer(self):
+        self.sign_contract()
+        submit_delivery(self.project.pk, self.sara, title="Work", description="Done",
+                        result_url="https://example.com", uploaded=None)
+        self.client.force_login(self.employer)
+        page = self.client.get(reverse("workspace:list"))
+        self.assertEqual(page.context["counts"]["turn"], 1)
+        self.assertContains(page, "تحویل کار منتظر بررسی شماست")
+
+    def test_someone_without_a_contract_sees_the_empty_state(self):
+        self.client.force_login(self.stranger)
+        self.assertContains(self.client.get(reverse("workspace:list")), "هنوز فضای کاری‌ای ندارید")

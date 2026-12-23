@@ -1,0 +1,58 @@
+/* The floating glass header used on every page.
+   Loaded after main.css so these rules win over the older full-width bar. */
+
+.site-header {
+  top: 10px;
+  z-index: 100;
+  padding-top: 10px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.site-header .navbar {
+  position: relative;
+  width: min(100% - 32px, 1360px);
+  min-height: 60px;
+  padding: 0 18px;
+  gap: 1rem;
+  border: 1px solid rgba(255, 255, 255, .5);
+  border-radius: 18px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, .8), rgba(255, 255, 255, .93));
+  box-shadow: 0 14px 34px -20px rgba(0, 20, 12, .6);
+  backdrop-filter: blur(16px) saturate(1.3);
+}
+.site-header.scrolled .navbar { background: rgba(255, 255, 255, .94); }
+.site-header .brand { flex-direction: row; font-size: 1.12rem; }
+.site-header .navbar .brand-mark { background: linear-gradient(140deg, #0b6b40, #16b364); color: #fff; }
+.site-header .nav-links { justify-content: center; }
+.site-header .nav-links a { color: #13271e; font-weight: 600; font-size: .9rem; border-radius: 999px; }
+.site-header .nav-links a:hover { background: rgba(15, 143, 80, .1); color: #0b6b40; }
+.site-header .nav-links a[aria-current="page"] { background: #e4f4eb; color: #0b6b40; }
+.site-header .navbar .btn-outline { border-color: #0f8f50; color: #0f8f50; border-radius: 999px; }
+.site-header .navbar .btn-primary { background: #0f8f50; }
+.site-header .user-btn { border-color: #d5e4dc; background: rgba(255, 255, 255, .7); }
+.site-header .user-dropdown { border-radius: 16px; border-color: #e3ebe7; }
+
+/* pages that are not the redesigned market screens still get the same page ground */
+body:not(.page-home):not(.page-market) {
+  background:
+    radial-gradient(620px 520px at 100% 20%, #d8f1e4 0, transparent 70%),
+    radial-gradient(560px 520px at 0 70%, #d9f3ea 0, transparent 70%),
+    #f6f9f8;
+}
+body:not(.page-home):not(.page-market):not(.page-dash) main { margin-top: 1.25rem; }
+
+@media (max-width: 1240px) {
+  .site-header .navbar { position: relative; }
+  .site-header .nav-menu {
+    top: calc(100% + 8px);
+    inset-inline: 0;
+    border: 0;
+    border-radius: 18px;
+    box-shadow: 0 18px 40px -22px rgba(4, 36, 27, .45);
+  }
+}
+@media (max-width: 760px) {
+  .site-header .navbar { width: calc(100% - 20px); padding: 0 12px; }
+}

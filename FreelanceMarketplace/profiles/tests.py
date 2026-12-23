@@ -80,6 +80,8 @@ class FreelancerSearchTests(MarketplaceTestCase):
         response = self.client.get(reverse("profiles:public", args=[self.sara.pk]))
         self.assertEqual(list(response.context["completed"]), [self.project])
         self.assertContains(response, self.project.title)
+        self.assertContains(response, "اطلاعات همکاری")
+        self.assertContains(response, "css/profile-public.css")
 
     def test_admin_and_blocked_users_have_no_public_profile(self):
         User.objects.filter(pk=self.reza.pk).update(status=User.STATUS_BLOCKED)
@@ -109,3 +111,22 @@ class FreelancerSearchTests(MarketplaceTestCase):
         # a search hides the featured card, the person is just one of the results
         found = self.client.get(reverse("profiles:freelancers"), {"q": "sara"})
         self.assertIsNone(found.context["featured"])
+
+
+class ProfileEditorTests(MarketplaceTestCase):
+    def test_the_editor_shows_the_real_completion_and_keeps_the_form(self):
+        self.client.force_login(self.sara)
+        page = self.client.get(reverse("profiles:me"))
+        self.assertContains(page, "پروفایل حرفه‌ای")
+        self.assertContains(page, 'name="first_name"')
+        self.assertContains(page, 'id="avatar-remove-form"')
+        self.assertContains(page, "چک‌لیست پروفایل")
+        self.assertEqual(page.context["completion"]["percent"], 0)
+        self.assertContains(page, 'href="/profile/" aria-current="page"')
+
+    def test_every_page_loads_the_shared_header_stylesheet(self):
+        self.client.force_login(self.employer)
+        for name in ("projects:list", "profiles:me", "wallet:detail", "accounts:login"):
+            if name == "accounts:login":
+                self.client.logout()
+            self.assertContains(self.client.get(reverse(name)), "css/header.css")
