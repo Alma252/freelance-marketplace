@@ -12,9 +12,11 @@ from django.views.decorators.http import require_POST
 from decimal import Decimal, InvalidOperation
 
 from accounts.models import is_admin
+from assistant.client import AIError
 from assistant.services import project_initial
 from proposals.models import Invitation, Proposal
 
+from . import semantic
 from .access import get_visible_project
 from .forms import ProjectForm
 from .lifecycle import EMPLOYER, LifecycleError, transition_project
@@ -41,8 +43,8 @@ def _parse_money(value):
     return amount
 
 
-def _filtered_projects(request):
-    q = (request.GET.get("q") or "").strip()
+def _filtered_projects(request, text_search=True):
+    q = (request.GET.get("q") or "").strip()[:200]
     category_id = (request.GET.get("category") or "").strip()
     pricing = (request.GET.get("pricing") or "").strip()
     sort = (request.GET.get("sort") or "newest").strip()
@@ -61,7 +63,7 @@ def _filtered_projects(request):
         .prefetch_related("categories", "skills")
     )
 
-    if q:
+    if q and text_search:
         projects = projects.filter(
             Q(title__icontains=q) | Q(description__icontains=q)
         )
@@ -98,11 +100,30 @@ def _filtered_projects(request):
 
 @login_required
 def project_list(request):
-    projects, filters = _filtered_projects(request)
+    use_meaning = (
+        semantic.enabled()
+        and request.GET.get("mode") == "semantic"
+        and bool(request.GET.get("q", "").strip())
+    )
+    projects, filters = _filtered_projects(request, text_search=not use_meaning)
+
+    ranked, notice = None, ""
+    if use_meaning:
+        try:
+            ranked = semantic.search(filters["q"], projects, request.user.pk)
+        except AIError as e:
+            notice = f"{e} نتیجه‌ی جست‌وجوی متنی را می‌بینید."
+            projects, filters = _filtered_projects(request)
+
     projects = projects.annotate(
         is_saved=Exists(SavedProject.objects.filter(user=request.user, project=OuterRef("pk")))
     )
-    page = Paginator(projects, 10).get_page(request.GET.get("page"))
+    if ranked is None:
+        page = Paginator(projects, 10).get_page(request.GET.get("page"))
+    else:  # keep the order of the ranking
+        page = Paginator(ranked, 10).get_page(request.GET.get("page"))
+        found = {p.pk: p for p in projects.filter(pk__in=page.object_list)}
+        page.object_list = [found[pk] for pk in page.object_list if pk in found]
 
     # حفظ تمام فیلترها در لینک‌های صفحه‌بندی
     params = request.GET.copy()
@@ -139,9 +160,14 @@ def project_list(request):
     context = {
         "page": page,
         "total": page.paginator.count,
+        "open_total": Project.objects.public().count(),
         "categories": categories,
         "active_filters": active_filters,
         "querystring": params.urlencode(),
+        "semantic_enabled": semantic.enabled(),
+        "semantic_mode": request.GET.get("mode") == "semantic",
+        "by_meaning": ranked is not None,
+        "notice": notice,
         **filters,
     }
 

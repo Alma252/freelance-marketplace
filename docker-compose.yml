@@ -25,6 +25,7 @@ x-app: &app
     AI_BASE_URL: ${AI_BASE_URL:-}
     AI_API_KEY: ${AI_API_KEY:-}
     AI_MODEL: ${AI_MODEL:-}
+    AI_EMBED_MODEL: ${AI_EMBED_MODEL:-}
     AI_REASONING_EFFORT: ${AI_REASONING_EFFORT:-}
     AI_DISABLE_THINKING: ${AI_DISABLE_THINKING:-0}
   security_opt: ["no-new-privileges:true"]
@@ -85,12 +86,12 @@ services:
       retries: 20
     restart: unless-stopped
 
-  # downloads the model once (several GB), then stops
+  # downloads the models once (several GB), then stops
   ai-model:
     image: ollama/ollama:latest
     profiles: [ai]
     environment: {OLLAMA_HOST: "ai:11434"}
-    entrypoint: ["ollama", "pull", "${AI_MODEL:-gemma4:e2b}"]
+    entrypoint: ["sh", "-c", "ollama pull ${AI_MODEL:-gemma4:e2b} && ollama pull ${AI_EMBED_MODEL:-bge-m3}"]
     depends_on:
       ai: {condition: service_healthy}
     restart: "no"

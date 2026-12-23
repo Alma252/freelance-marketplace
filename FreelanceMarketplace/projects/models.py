@@ -88,6 +88,22 @@ class Project(models.Model):
     def __str__(self):
         return self.title
 
+class ProjectEmbedding(models.Model):
+    """The vector of a project for semantic search (see projects/semantic.py)."""
+
+    project = models.OneToOneField(
+        Project, on_delete=models.CASCADE, primary_key=True, related_name="embedding"
+    )
+    model = models.CharField(max_length=100)
+    content_hash = models.CharField(max_length=64)
+    vector = models.JSONField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        managed = False
+        db_table = "project_embeddings"
+
+
 class SavedProject(models.Model):
     """A project that a user put aside (private to that user)."""
 
