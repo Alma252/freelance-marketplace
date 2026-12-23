@@ -222,3 +222,26 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeKebabs(null); });
 
 })();
+// "save project" buttons: update in place; without JavaScript the form reloads the page
+document.addEventListener("submit", function (event) {
+  var form = event.target;
+  if (!form.hasAttribute("data-save")) return;
+  event.preventDefault();
+  var button = form.querySelector("button");
+  button.disabled = true;
+  fetch(form.action, {
+    method: "POST", body: new FormData(form), credentials: "same-origin",
+    headers: { "X-Requested-With": "fetch" }
+  })
+    .then(function (response) {
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return response.json();
+    })
+    .then(function (data) {
+      form.elements.saved.value = data.saved ? "0" : "1";
+      button.setAttribute("aria-pressed", String(data.saved));
+      button.textContent = data.saved ? "★ ذخیره شد" : "☆ ذخیره";
+    })
+    .catch(function () { form.submit(); })
+    .then(function () { button.disabled = false; });
+});

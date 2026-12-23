@@ -323,6 +323,10 @@
 
                 {% endif %}
 
+                {% if not is_owner and not user_is_admin and project.status == "open" %}
+                    {% include "projects/_save_button.html" with saved=is_saved %}
+                {% endif %}
+
                 <div class="sidebar-divider"></div>
 
                 <div class="sidebar-facts">

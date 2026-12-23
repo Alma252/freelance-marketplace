@@ -22,7 +22,8 @@ GROUPS = {
         "certificates", "work_experiences", "educations"]),
     "Projects and hiring": ("#e6f5ec", [
         "projects", "project_categories", "project_skills", "categories", "proposals",
-        "offers", "contracts"]),
+        "offers", "contracts",
+        "saved_projects"]),
     "Workspace": ("#fff4df", [
         "conversations", "messages", "deliveries", "revision_requests", "reviews"]),
     "Platform": ("#f6ebf8", [

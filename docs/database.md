@@ -316,6 +316,7 @@ pending ──► accepted
 | 009 | `notifications` (صف ایمیل هم همین جدول است) |
 | 010 | `reports`، `user_status_changes` |
 | 011 | `ai_conversations`، `ai_messages` |
+| 012 | `saved_projects` (یکتا برای هر کاربر و پروژه) |
 
 ### چرخه‌ی فعلی پروژه
 
