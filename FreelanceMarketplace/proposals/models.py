@@ -108,3 +108,26 @@ class Contract(models.Model):
 
     def __str__(self):
         return f"contract of project {self.project_id}"
+
+class Invitation(models.Model):
+    """An employer asks a freelancer to send a proposal for an open project."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "در انتظار پاسخ"
+        APPLIED = "applied", "پیشنهاد فرستاده شد"
+        DECLINED = "declined", "ردشده"
+
+    id = models.BigAutoField(primary_key=True)
+    project = models.ForeignKey(Project, on_delete=models.DO_NOTHING, related_name="invitations")
+    freelancer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.DO_NOTHING, related_name="invitations"
+    )
+    message = models.TextField(blank=True, default="")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    created_at = models.DateTimeField(auto_now_add=True)
+    responded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        managed = False
+        db_table = "invitations"
+        ordering = ["-created_at", "-id"]

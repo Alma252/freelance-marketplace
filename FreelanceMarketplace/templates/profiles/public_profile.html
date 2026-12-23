@@ -89,6 +89,27 @@
   <div class="pf-grid">
     <div class="pf-stack">
 
+      {% if not is_me and not user_is_admin %}
+        {% if invitable or sent_invitations %}
+          <section class="pf-card pf-invite" id="invite">
+            <h2 class="pf-card__title pf-card__title--bar">دعوت به پروژه</h2>
+            {% if sent_invitations %}
+              <ul>{% for i in sent_invitations %}<li>«{{ i.project.title }}»: {{ i.get_status_display }}</li>{% endfor %}</ul>
+            {% endif %}
+            {% if invitable %}
+              <form method="post" action="{% url 'proposals:invite' target.pk %}">
+                {% csrf_token %}
+                <select name="project" required aria-label="پروژه">
+                  {% for p in invitable %}<option value="{{ p.pk }}">{{ p.title }}</option>{% endfor %}
+                </select>
+                <textarea name="message" rows="3" maxlength="1000" aria-label="پیام" placeholder="پیام کوتاه (اختیاری)"></textarea>
+                <button type="submit">ارسال دعوت</button>
+              </form>
+            {% endif %}
+          </section>
+        {% endif %}
+      {% endif %}
+
       {% if profile.bio %}
       <section class="pf-card">
         <h2 class="pf-card__title pf-card__title--bar">درباره</h2>

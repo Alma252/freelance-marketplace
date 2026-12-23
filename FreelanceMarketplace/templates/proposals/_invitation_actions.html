@@ -1,0 +1,7 @@
+<div class="invite-actions">
+  <a class="invite-actions__apply" href="{% url 'proposals:submit' invitation.project_id %}">ارسال پیشنهاد</a>
+  <form method="post" action="{% url 'proposals:invitation_decline' invitation.pk %}">
+    {% csrf_token %}
+    <button type="submit" class="save-btn">رد دعوت</button>
+  </form>
+</div>

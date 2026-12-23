@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load static humanize %}
+{% block title %}دعوت‌نامه‌ها{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/workspace.css' %}">{% endblock %}
+
+{% block content %}
+<div class="ws">
+  <header class="ws-card ws-head">
+    <div class="ws-head__top">
+      <div>
+        <h1>دعوت‌نامه‌های دریافتی</h1>
+        <p class="ws-hint">کارفرماهایی که از شما خواسته‌اند برای پروژه‌شان پیشنهاد بفرستید.</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="ws-stack">
+    {% for i in page %}
+      <article class="ws-card">
+        <div class="saved-item">
+          <div>
+            {% if i.available %}
+              <h2><a href="{% url 'projects:detail' i.project_id %}">{{ i.project.title }}</a></h2>
+            {% else %}
+              <h2>{{ i.project.title }}</h2>
+            {% endif %}
+            <small>از {{ i.project.employer.get_full_name }}، {{ i.created_at|date:"Y/m/d" }}</small>
+          </div>
+          <span class="ws-chip">{% if i.status == "pending" and not i.available %}دیگر باز نیست{% else %}{{ i.get_status_display }}{% endif %}</span>
+        </div>
+        {% if i.message %}<p>{{ i.message|linebreaksbr }}</p>{% endif %}
+        {% if i.status == "pending" and i.available %}
+          {% include "proposals/_invitation_actions.html" with invitation=i %}
+        {% endif %}
+      </article>
+    {% empty %}
+      <div class="ws-card"><p class="ws-hint">دعوتی دریافت نکرده‌اید.</p></div>
+    {% endfor %}
+  </div>
+
+  {% if page.paginator.num_pages > 1 %}
+    <nav class="ws-tabs" aria-label="صفحه‌بندی">
+      {% if page.has_previous %}<a class="ws-tab" href="?page={{ page.previous_page_number }}">قبلی</a>{% endif %}
+      <span class="ws-tab">صفحه {{ page.number }} از {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a class="ws-tab" href="?page={{ page.next_page_number }}">بعدی</a>{% endif %}
+    </nav>
+  {% endif %}
+</div>
+{% endblock %}

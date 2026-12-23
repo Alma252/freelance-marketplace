@@ -1,7 +1,9 @@
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import DatabaseError, IntegrityError
+from django.core.paginator import Paginator
 from django.db.models import Avg, Count, Prefetch
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -11,11 +13,12 @@ from accounts.models import is_admin
 from assistant.services import proposal_initial
 from projects.models import Project
 from reviews.models import Review
+from accounts.ratelimit import rate_limit
 from workspace.models import Conversation
 
-from . import services
+from . import invitations, services
 from .forms import OfferForm, ProposalForm
-from .models import Offer, Proposal
+from .models import Invitation, Offer, Proposal
 from .services import HiringError
 
 
@@ -135,6 +138,7 @@ def proposals_review(request, project_id):
         .values("reviewee")
         .annotate(average=Avg("rating"), count=Count("id"))
     }
+    sent_invitations = Invitation.objects.filter(project=project).select_related("freelancer")
     conversations = dict(
         Conversation.objects.filter(project=project).values_list("freelancer_id", "id")
     )
@@ -162,6 +166,7 @@ def proposals_review(request, project_id):
             "total": total,
             "shortlist_only": shortlist_only,
             "shortlist_count": shortlist_count,
+            "invitations": sent_invitations,
         },
     )
 
@@ -315,3 +320,49 @@ def offer_accept(request, pk):
     if contract is None:
         return redirect("proposals:offer", pk=offer.pk)
     return redirect("workspace:detail", project_id=contract.project_id)
+
+
+# ---------------------------------------------------------------- invitations
+@login_required
+@require_POST
+@rate_limit("invite", limit=15, window=600, key_func=lambda request: request.user.pk)
+def invitation_send(request, user_id):
+    freelancer = get_object_or_404(get_user_model(), pk=user_id)
+    project_id = request.POST.get("project", "")
+    message = request.POST.get("message", "").strip()
+    if not project_id.isdecimal():
+        messages.error(request, "پروژه را انتخاب کنید.")
+    elif len(message) > 1000:
+        messages.error(request, "پیام دعوت حداکثر ۱۰۰۰ نویسه است.")
+    else:
+        try:
+            invitations.invite(int(project_id), request.user, freelancer, message)
+        except invitations.InvitationError as e:
+            messages.error(request, str(e))
+        except DatabaseError:
+            messages.error(request, "ارسال دعوت ناموفق بود. دوباره تلاش کنید.")
+        else:
+            messages.success(request, "دعوت ارسال شد.")
+    return redirect("profiles:public", user_id=freelancer.pk)
+
+
+@login_required
+def invitation_list(request):
+    items = Invitation.objects.filter(freelancer=request.user).select_related("project__employer")
+    page = Paginator(items, 10).get_page(request.GET.get("page"))
+    for i in page:
+        i.available = i.project.status == Project.Status.OPEN and i.project.employer.is_active
+    return render(request, "proposals/invitations.html", {"page": page})
+
+
+@login_required
+@require_POST
+def invitation_decline(request, pk):
+    invitation = get_object_or_404(Invitation, pk=pk, freelancer=request.user)
+    try:
+        invitations.decline(invitation.pk)
+    except invitations.InvitationError as e:
+        messages.error(request, str(e))
+    else:
+        messages.success(request, "دعوت رد شد.")
+    return redirect("proposals:invitations")

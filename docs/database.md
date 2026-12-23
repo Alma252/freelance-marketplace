@@ -317,6 +317,7 @@ pending ──► accepted
 | 010 | `reports`، `user_status_changes` |
 | 011 | `ai_conversations`، `ai_messages` |
 | 012 | `saved_projects` (یکتا برای هر کاربر و پروژه) |
+| 013 | `invitations` (یک دعوت برای هر پروژه و فریلنسر؛ ارسال پیشنهاد وضعیت آن را تغییر می‌دهد) |
 
 ### چرخه‌ی فعلی پروژه
 

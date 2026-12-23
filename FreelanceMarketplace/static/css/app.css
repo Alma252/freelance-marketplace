@@ -58,3 +58,12 @@
 .saved-item { display: flex; gap: 16px; justify-content: space-between; align-items: center; }
 .ws .saved-item h2 { font-size: 1.05rem; }
 @media (max-width: 520px) { .saved-item { flex-direction: column; align-items: flex-start; } }
+.invite-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+.invite-actions form { margin: 0; }
+.invite-actions a.invite-actions__apply { padding: 6px 16px; border-radius: 999px; background: #16834e; color: #fff; font-size: .84rem; text-decoration: none; }
+.invite-box { margin-bottom: 14px; padding: 14px; border: 1px solid #cfe8da; border-radius: 12px; background: #f0faf5; font-size: .9rem; line-height: 1.9; }
+.invite-box p { margin: 6px 0 0; overflow-wrap: anywhere; }
+.pf-invite form { display: grid; gap: 10px; justify-items: start; }
+.pf-invite select, .pf-invite textarea { width: 100%; padding: 9px 12px; border: 1px solid #d5dde5; border-radius: 10px; font: inherit; background: #fff; }
+.pf-invite button { padding: 8px 20px; border: 0; border-radius: 10px; background: #16834e; color: #fff; font: inherit; cursor: pointer; }
+.pf-invite ul { margin: 0 0 12px; padding: 0; list-style: none; font-size: .88rem; }
