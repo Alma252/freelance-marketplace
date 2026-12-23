@@ -1,31 +1,122 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static humanize market %}
 {% block title %}فضاهای کاری من{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/workspace.css' %}">{% endblock %}
+{% block body_class %}page-market page-workspaces{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/market.css' %}">
+<link rel="stylesheet" href="{% static 'css/workspaces.css' %}">
+<script src="{% static 'js/workspaces.js' %}" defer></script>
+{% endblock %}
 
 {% block content %}
-<div class="ws">
-  <h1 style="font-size:1.45rem;margin-bottom:16px">فضاهای کاری من</h1>
+{% static "images/icons.svg" as icons %}
 
-  <div class="ws-list">
-    {% for p in projects %}
-      <a class="ws-row" href="{% url 'workspace:detail' p.pk %}">
-        <div class="ws-row__main">
-          <div class="ws-row__title">{{ p.title }}</div>
-          <div class="ws-row__meta">
-            <span class="ws-pill ws-pill--{{ p.status }}">{{ p.get_status_display }}</span>
-            <span class="ws-chip">{% if p.is_employer %}کارفرما{% else %}فریلنسر{% endif %}</span>
-            <small>آخرین به‌روزرسانی: {{ p.updated_at|date:"Y/m/d" }}</small>
-          </div>
-        </div>
-        {% if p.unread %}<span class="ws-row__unread">{{ p.unread }} پیام جدید</span>{% endif %}
-      </a>
-    {% empty %}
-      <div class="ws-card ws-empty">
-        <p>هنوز در هیچ فضای کاری‌ای عضو نیستید.</p>
-        <small>بعد از پذیرفته شدن قرارداد، فضای کاری پروژه این‌جا ظاهر می‌شود.</small>
-      </div>
-    {% endfor %}
+<section class="mk-hero wl-hero">
+  <img class="mk-hero__photo" src="{% static 'images/hero-detail.webp' %}" alt="" width="2048" height="851" fetchpriority="high">
+  <div class="mk-wrap mk-hero__inner">
+    <div class="mk-hero__copy">
+      <span class="wl-eyebrow"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#briefcase"/></svg>میز کار شما</span>
+      <h1>فضاهای کاری <span>من</span></h1>
+      <p class="mk-hero__lead">هر پروژه‌ای که قراردادش بسته شده، این‌جا یک فضای کاری دارد: گفت‌وگو، فایل‌ها و تحویل کار.</p>
+    </div>
   </div>
+</section>
+
+<div class="mk-wrap wl-body">
+  {% if projects %}
+    <ul class="wl-stats">
+      <li><i><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#briefcase"/></svg></i><strong>{{ counts.all|fa_digits }}</strong><span>فضای کاری</span></li>
+      <li><i><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#route"/></svg></i><strong>{{ counts.active|fa_digits }}</strong><span>در جریان</span></li>
+      <li class="{% if counts.turn %}is-hot{% endif %}"><i><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#clock"/></svg></i><strong>{{ counts.turn|fa_digits }}</strong><span>منتظر اقدام شما</span></li>
+      <li><i><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#chat"/></svg></i><strong>{{ counts.unread|fa_digits }}</strong><span>پیام خوانده‌نشده</span></li>
+      <li><i><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#check"/></svg></i><strong>{{ counts.done|fa_digits }}</strong><span>تکمیل‌شده</span></li>
+    </ul>
+
+    <div class="wl-bar">
+      <div class="wl-tabs" role="group" aria-label="فیلتر فضاهای کاری">
+        <button type="button" data-filter="all" aria-pressed="true">همه</button>
+        <button type="button" data-filter="turn" aria-pressed="false">منتظر اقدام من{% if counts.turn %} <b>{{ counts.turn|fa_digits }}</b>{% endif %}</button>
+        <button type="button" data-filter="active" aria-pressed="false">در جریان</button>
+        <button type="button" data-filter="done" aria-pressed="false">پایان‌یافته</button>
+      </div>
+      <label class="wl-search">
+        <svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#search"/></svg>
+        <input type="search" id="wl-q" placeholder="جست‌وجو در عنوان یا نام طرف مقابل" aria-label="جست‌وجو در فضاهای کاری">
+      </label>
+    </div>
+
+    <div class="wl-list" id="wl-list">
+      {% for p in projects %}
+        <article class="wl-card wl-card--{{ p.status }}{% if p.my_turn %} is-turn{% endif %}"
+                 data-status="{{ p.status }}" data-turn="{{ p.my_turn|yesno:'1,0' }}"
+                 data-text="{{ p.title }} {{ p.partner.get_full_name }}">
+          <a class="wl-card__cover" href="{% url 'workspace:detail' p.pk %}" tabindex="-1" aria-hidden="true">
+            <img src="{% static p|cover %}" alt="" width="800" height="350" loading="lazy">
+            <span class="wl-role">{% if p.is_employer %}شما کارفرما هستید{% else %}شما فریلنسر هستید{% endif %}</span>
+          </a>
+
+          <div class="wl-card__main">
+            <div class="wl-card__head">
+              <h2><a href="{% url 'workspace:detail' p.pk %}">{{ p.title }}</a></h2>
+              <span class="wl-status wl-status--{{ p.status }}"><i aria-hidden="true"></i>{{ p.get_status_display }}</span>
+            </div>
+
+            {% with s=p.status %}
+            <ol class="wl-steps" aria-label="مراحل پروژه">
+              <li class="{% if s != 'in_progress' %}is-done{% else %}is-now{% endif %}">شروع کار</li>
+              <li class="{% if s == 'submitted' or s == 'completed' %}is-done{% elif s == 'requested_revision' %}is-warn{% elif s == 'in_progress' %}is-now{% endif %}">{% if s == 'requested_revision' %}اصلاح{% else %}تحویل{% endif %}</li>
+              <li class="{% if s == 'completed' %}is-done{% elif s == 'submitted' %}is-now{% endif %}">تأیید</li>
+            </ol>
+            {% endwith %}
+
+            <div class="wl-partner">
+              {% include "workspace/_avatar.html" with u=p.partner %}
+              <div>
+                <small>{% if p.is_employer %}فریلنسر{% else %}کارفرما{% endif %}</small>
+                <a href="{% url 'profiles:public' p.partner.pk %}">{{ p.partner.get_full_name }}</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="wl-card__side">
+            {% if p.contract_amount %}<p class="wl-amount"><small>{% if p.pricing_type == "hourly" %}نرخ قرارداد{% else %}مبلغ قرارداد{% endif %}</small>
+              <strong>{{ p.contract_amount|floatformat:"0"|intcomma:False|fa_digits }}</strong> تومان{% if p.pricing_type == "hourly" %} / ساعت{% endif %}</p>{% endif %}
+            <ul class="wl-facts">
+              {% if p.days_left is not None and p.status != "completed" and p.status != "cancelled" %}
+                <li class="{% if p.days_left < 0 %}is-late{% elif p.days_left <= 3 %}is-soon{% endif %}"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#calendar"/></svg>
+                  {% if p.days_left > 0 %}{{ p.days_left|fa_digits }} روز تا موعد تحویل{% elif p.days_left == 0 %}موعد تحویل امروز است{% else %}{{ p.days_left|fa_digits|cut:"-" }} روز از موعد گذشته{% endif %}</li>
+              {% elif p.due_date %}
+                <li><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#calendar"/></svg>موعد: {{ p.due_date|date:"Y/m/d"|fa_digits }}</li>
+              {% endif %}
+              <li><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#clock"/></svg>آخرین تغییر {{ p.updated_at|ago }}</li>
+            </ul>
+            {% if p.my_turn %}
+              <p class="wl-turn"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#spark"/></svg>
+                {% if p.is_employer %}تحویل کار منتظر بررسی شماست{% elif p.status == "requested_revision" %}کارفرما اصلاح خواسته است{% else %}نوبت شماست: کار را انجام دهید{% endif %}</p>
+            {% endif %}
+            <div class="wl-actions">
+              <a class="mk-btn wl-open" href="{% url 'workspace:detail' p.pk %}">ورود به فضای کاری <svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#arrow"/></svg></a>
+              {% if p.unread %}<a class="wl-unread" href="{% url 'workspace:detail' p.pk %}" title="پیام خوانده‌نشده"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#chat"/></svg>{{ p.unread|fa_digits }}</a>{% endif %}
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+      <p class="mk-empty wl-none" id="wl-none" hidden>فضای کاری‌ای با این مشخصات نیست.</p>
+    </div>
+  {% else %}
+    <div class="wl-empty">
+      <img src="{% static 'images/art/other.webp' %}" alt="" width="640" height="591">
+      <h2>هنوز فضای کاری‌ای ندارید</h2>
+      <p>وقتی قراردادی بسته شود، فضای کاری آن پروژه همین‌جا ساخته می‌شود.</p>
+      <div class="wl-empty__links">
+        <a class="mk-btn" href="{% url 'projects:list' %}">دیدن پروژه‌ها</a>
+        <a class="wl-quiet" href="{% url 'proposals:mine' %}">پیشنهادهای من</a>
+        <a class="wl-quiet" href="{% url 'projects:mine' %}">پروژه‌های من</a>
+      </div>
+    </div>
+  {% endif %}
 </div>
+
+<div class="wl-ground" aria-hidden="true"></div>
+{% include "front/_floating.html" %}
 {% endblock %}

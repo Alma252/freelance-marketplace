@@ -15,6 +15,7 @@
 
 <link rel="stylesheet" href="{% static 'css/app.css' %}">
 <link rel="stylesheet" href="{% static 'css/main.css' %}">
+<link rel="stylesheet" href="{% static 'css/header.css' %}">
 
 <script src="{% static 'js/password-toggle.js' %}" defer></script>
 <script src="{% static 'js/main.js' %}" defer></script>
@@ -77,33 +78,33 @@
                     {% if user.is_authenticated %}
 
                         <li>
-                            <a href="{% url 'projects:list' %}">پروژه‌ها</a>
+                            <a href="{% url 'projects:list' %}"{% if request.resolver_match.view_name == "projects:list" %} aria-current="page"{% endif %}>پروژه‌ها</a>
                         </li>
 
                         <li>
-                            <a href="{% url 'profiles:freelancers' %}">فریلنسرها</a>
+                            <a href="{% url 'profiles:freelancers' %}"{% if request.resolver_match.view_name == "profiles:freelancers" %} aria-current="page"{% endif %}>فریلنسرها</a>
                         </li>
 
                         {% if not user_is_admin %}
 
                             <li>
-                                <a href="{% url 'projects:mine' %}">پروژه‌های من</a>
+                                <a href="{% url 'projects:mine' %}"{% if request.resolver_match.view_name == "projects:mine" %} aria-current="page"{% endif %}>پروژه‌های من</a>
                             </li>
 
                             <li>
-                                <a href="{% url 'proposals:mine' %}">پیشنهادهای من</a>
+                                <a href="{% url 'proposals:mine' %}"{% if request.resolver_match.view_name == "proposals:mine" %} aria-current="page"{% endif %}>پیشنهادهای من</a>
                             </li>
 
                             <li>
-                                <a href="{% url 'workspace:list' %}">فضاهای کاری</a>
+                                <a href="{% url 'workspace:list' %}"{% if request.resolver_match.view_name == "workspace:list" %} aria-current="page"{% endif %}>فضاهای کاری</a>
                             </li>
 
                             <li>
-                                <a href="{% url 'assistant:new' %}">دستیار</a>
+                                <a href="{% url 'assistant:new' %}"{% if request.resolver_match.view_name == "assistant:new" %} aria-current="page"{% endif %}>دستیار</a>
                             </li>
 
                             <li>
-                                <a href="{% url 'workspace:conversations' %}">
+                                <a href="{% url 'workspace:conversations' %}"{% if request.resolver_match.view_name == "workspace:conversations" %} aria-current="page"{% endif %}>
                                     پیام‌ها
 
                                     {% if unread_message_count %}
@@ -118,11 +119,11 @@
                         {% else %}
 
                             <li>
-                                <a href="{% url 'panel:dashboard' %}">پنل مدیریت</a>
+                                <a href="{% url 'panel:dashboard' %}"{% if request.resolver_match.view_name == "panel:dashboard" %} aria-current="page"{% endif %}>پنل مدیریت</a>
                             </li>
 
                             <li>
-                                <a href="{% url 'panel:reports' %}">
+                                <a href="{% url 'panel:reports' %}"{% if "panel:report" in request.resolver_match.view_name %} aria-current="page"{% endif %}>
                                     گزارش‌های تخلف
                                     {% if open_report_count %}<span class="nav-badge">{{ open_report_count }}</span>{% endif %}
                                 </a>
@@ -197,7 +198,7 @@
                             </div>
 
                             {% if not user_is_admin %}
-                                <a href="{% url 'profiles:me' %}">
+                                <a href="{% url 'profiles:me' %}"{% if request.resolver_match.view_name == "profiles:me" %} aria-current="page"{% endif %}>
                                     پروفایل من
                                 </a>
                                 <a href="{% url 'wallet:detail' %}">کیف پول</a>

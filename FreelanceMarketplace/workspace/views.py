@@ -3,6 +3,8 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, SuspiciousFileOperation
 from django.db import DatabaseError
 from django.http import FileResponse, Http404
+from django.utils import timezone
+from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -328,18 +330,49 @@ def file_response(delivery):
 
 
 # ------------------------------------------------------------- my workspaces
+ACTIVE = (
+    Project.Status.IN_PROGRESS, Project.Status.SUBMITTED, Project.Status.REQUESTED_REVISION,
+)
+
+
 @login_required
 def workspace_list(request):
     if is_admin(request.user):
         raise PermissionDenied("مدیر فضای کاری ندارد.")
+    accepted = Proposal.objects.filter(status=Proposal.Status.ACCEPTED).select_related(
+        "freelancer", "freelancer__profile"
+    )
     projects = list(
-        party_projects(request.user).select_related("employer").order_by("-updated_at")
+        party_projects(request.user)
+        .select_related("employer", "employer__profile", "contract__offer")
+        .prefetch_related(Prefetch("proposals", queryset=accepted, to_attr="accepted"))
+        .order_by("-updated_at")
     )
     unread = unread_by_project(request.user)
+    today = timezone.localdate()
     for p in projects:
         p.unread = unread.get(p.pk, 0)
         p.is_employer = p.employer_id == request.user.pk
-    return render(request, "workspace/workspace_list.html", {"projects": projects})
+        p.partner = p.accepted[0].freelancer if p.is_employer else p.employer
+        contract = getattr(p, "contract", None)  # always there after the migration, guarded anyway
+        p.contract_amount = contract.offer.amount if contract else None
+        # whose turn it is: the freelancer works, the employer reviews a delivery
+        if p.status in (Project.Status.IN_PROGRESS, Project.Status.REQUESTED_REVISION):
+            p.my_turn = not p.is_employer
+        elif p.status == Project.Status.SUBMITTED:
+            p.my_turn = p.is_employer
+        else:
+            p.my_turn = False
+        p.due_date = contract.due_date if contract else None
+        p.days_left = (p.due_date - today).days if p.due_date else None
+    counts = {
+        "all": len(projects),
+        "active": sum(p.status in ACTIVE for p in projects),
+        "turn": sum(p.my_turn for p in projects),
+        "done": sum(p.status == Project.Status.COMPLETED for p in projects),
+        "unread": sum(p.unread for p in projects),
+    }
+    return render(request, "workspace/workspace_list.html", {"projects": projects, "counts": counts})
 
 
 # -------------------------------------------------------------------- escrow
