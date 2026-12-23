@@ -65,3 +65,5 @@
 | E11 | پرداخت مرحله‌ای (Milestone) | FR-31 | `feature/milestones` |
 | E11 | زمان‌بندی مصاحبه | FR-32 | `feature/interview-scheduling` |
 | E11 | جست‌وجوی معنایی پروژه‌ها | FR-33 | `feature/semantic-search` |
+| E11 | پایش با Prometheus و Grafana و هشدارها | NFR-13 | `feature/monitoring-cd` |
+| E11 | Continuous Deployment با برگشت به نسخه‌ی قبلی | NFR-14 | `feature/monitoring-cd` |

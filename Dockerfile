@@ -1,5 +1,8 @@
 FROM python:3.12-slim
 
+# links the published image to the repository
+LABEL org.opencontainers.image.source=https://github.com/Alma252/freelance-marketplace
+
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 

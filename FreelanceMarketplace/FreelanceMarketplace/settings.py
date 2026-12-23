@@ -37,7 +37,7 @@ BEHIND_HTTPS_PROXY = os.getenv("BEHIND_HTTPS_PROXY", "0") == "1"
 if BEHIND_HTTPS_PROXY:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_SSL_REDIRECT = True
-    SECURE_REDIRECT_EXEMPT = [r"^health/$"]
+    SECURE_REDIRECT_EXEMPT = [r"^health/$", r"^metrics$"]  # asked inside the network
     SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
 
@@ -66,6 +66,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "FreelanceMarketplace.metrics.MetricsMiddleware",  # first: times the whole request
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",  # static files without a second server
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -201,6 +202,9 @@ STORAGES = {
 # --- Private uploads (delivery files) -- never served directly, only through a view
 PRIVATE_MEDIA_ROOT = Path(os.getenv("PRIVATE_MEDIA_ROOT") or BASE_DIR / "private_media")
 MAX_DELIVERY_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
+
+# --- Monitoring: Prometheus reads /metrics with this token; empty: no /metrics -------
+METRICS_TOKEN = os.getenv("METRICS_TOKEN", "")
 
 # --- Logging: everything to the terminal; Docker collects it (`docker compose logs`) --
 LOGGING = {

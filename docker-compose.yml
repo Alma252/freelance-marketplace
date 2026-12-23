@@ -3,7 +3,8 @@ name: marketplace
 
 x-app: &app
   build: .
-  image: marketplace-app
+  # a server with Continuous Deployment sets APP_IMAGE to the published image
+  image: ${APP_IMAGE:-marketplace-app}
   environment: &app-env
     DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?copy .env.example to .env and fill it in}
     DJANGO_DEBUG: "0"
@@ -11,11 +12,12 @@ x-app: &app
     DB_NAME: marketplace
     DB_USER: marketplace
     DB_PASSWORD: ${DB_PASSWORD:?copy .env.example to .env and fill it in}
-    ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
+    ALLOWED_HOSTS: web,${ALLOWED_HOSTS:-}   # "web": the name Prometheus uses
     CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-}
     BEHIND_HTTPS_PROXY: ${BEHIND_HTTPS_PROXY:-0}
     SITE_URL: ${SITE_URL:-http://localhost:8000}
     LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    METRICS_TOKEN: ${METRICS_TOKEN:-}
     EMAIL_HOST: ${EMAIL_HOST:-}
     EMAIL_PORT: ${EMAIL_PORT:-587}
     EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
@@ -96,7 +98,49 @@ services:
       ai: {condition: service_healthy}
     restart: "no"
 
+  # monitoring; only started when COMPOSE_PROFILES contains "monitoring"
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    profiles: [monitoring]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus:/prometheus
+    secrets: [metrics_token]
+    ports: ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/-/ready"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    profiles: [monitoring]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/marketplace.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana:/var/lib/grafana
+    ports: ["127.0.0.1:${GRAFANA_PORT:-3000}:3000"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      retries: 30
+    depends_on:
+      prometheus: {condition: service_healthy}
+    restart: unless-stopped
+
+secrets:
+  metrics_token:
+    environment: METRICS_TOKEN
+
 volumes:
   db:
   uploads:
   ollama:
+  prometheus:
+  grafana:

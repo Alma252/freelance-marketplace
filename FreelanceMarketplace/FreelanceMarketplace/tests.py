@@ -87,3 +87,36 @@ class ClientAddressTests(TestCase):
         self.assertEqual(get_client_ip(request), "172.18.0.2")
         with override_settings(BEHIND_HTTPS_PROXY=True):
             self.assertEqual(get_client_ip(request), "10.0.0.5")
+
+
+class MetricsTests(TestCase):
+    def scrape(self, token="secret-token"):
+        headers = {"authorization": f"Bearer {token}"} if token else {}
+        return self.client.get("/metrics", headers=headers)
+
+    def test_hidden_without_the_right_token(self):
+        self.assertEqual(self.scrape().status_code, 404)  # not configured
+        with override_settings(METRICS_TOKEN="secret-token"):
+            self.assertEqual(self.scrape(token="").status_code, 404)
+            self.assertEqual(self.scrape(token="wrong").status_code, 404)
+
+    @override_settings(METRICS_TOKEN="secret-token")
+    def test_requests_and_platform_figures(self):
+        self.client.get("/login/")
+        response = self.scrape()
+        self.assertContains(
+            response,
+            'marketplace_http_requests_total{method="GET",status="200",view="accounts:login"}',
+        )
+        self.assertContains(response, "marketplace_database_up 1.0")
+        self.assertContains(response, "marketplace_open_disputes 0.0")
+        self.assertNotContains(response, 'view="metrics"')
+
+    @override_settings(METRICS_TOKEN="secret-token")
+    def test_database_down_is_reported_not_crashed(self):
+        with mock.patch("FreelanceMarketplace.metrics._platform_figures",
+                        side_effect=OperationalError("down")):
+            with self.assertLogs("FreelanceMarketplace.metrics", "ERROR"):
+                response = self.scrape()
+        self.assertContains(response, "marketplace_database_up 0.0")
+

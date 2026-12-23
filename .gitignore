@@ -31,3 +31,7 @@ uploads/
 
 private_media/
 staticfiles/
+
+# written by scripts/deploy.sh on the server
+.deploy-lock
+.deploy-failed

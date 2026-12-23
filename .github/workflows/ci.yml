@@ -55,6 +55,7 @@ jobs:
       DJANGO_SECRET_KEY: ci-only-key-that-is-not-used-anywhere-else-0123456789
       DB_PASSWORD: ci-only
       DEMO_DATA: "1"
+      METRICS_TOKEN: ci-only-metrics-token
     steps:
       - uses: actions/checkout@v4
       - name: Build
@@ -71,6 +72,45 @@ jobs:
         run: |
           pip install requests
           python3 scripts/smoke_test.py http://localhost:8000
+      - name: Monitoring collects the metrics
+        run: |
+          docker compose --profile monitoring up -d --wait --wait-timeout 180 prometheus grafana
+          docker compose exec -T prometheus promtool check rules /etc/prometheus/alerts.yml
+          for i in $(seq 12); do
+            curl -s http://localhost:9090/api/v1/targets | grep -q '"health":"up"' && break
+            sleep 5
+          done
+          curl -s http://localhost:9090/api/v1/targets | grep '"health":"up"'
+          curl --fail --silent http://admin:admin@localhost:3000/api/dashboards/uid/marketplace > /dev/null
+      - name: Continuous Deployment switches to a new image
+        run: |
+          docker run -d -p 5000:5000 registry:2
+          export APP_IMAGE=localhost:5000/marketplace:latest
+          docker build -q --label ci.version=2 -t $APP_IMAGE .
+          docker push -q $APP_IMAGE
+          ./scripts/deploy.sh
+          docker inspect -f '{{.Config.Image}}' $(docker compose ps -q web) | grep -qx $APP_IMAGE
+          curl --fail --silent http://localhost:8000/health/
       - name: Logs
         if: failure()
         run: docker compose logs --no-color
+
+  # only for main, after everything passed: the server's scripts/deploy.sh picks it up
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: docker
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish the image to the GitHub Container Registry
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image=ghcr.io/${GITHUB_REPOSITORY,,}
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -t "$image:latest" -t "$image:$GITHUB_SHA" .
+          docker push --all-tags "$image"
