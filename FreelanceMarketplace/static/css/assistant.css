@@ -1,0 +1,40 @@
+/* AI assistant. Uses the variables and .ws-* classes of workspace.css. */
+.ai-layout { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; align-items: start; }
+.ai-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+.ws .ai-top h1 { font-size: 1.3rem; }
+.ai-chat { display: grid; gap: 14px; align-content: start; min-height: 220px; margin-bottom: 16px; }
+.ai-empty { margin: auto; max-width: 480px; padding: 24px 0; text-align: center; line-height: 2; color: var(--muted); }
+.ai-empty strong { color: var(--text); font-size: 1.1rem; }
+
+.ai-msg { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; justify-items: start; overflow-wrap: anywhere; }
+.ai-msg > .ws-list, .ai-msg > .ai-draft, .ai-msg__text { width: 100%; }
+.ai-msg--user { background: var(--accent-s); border-color: transparent; }
+.ai-msg--pending { color: var(--muted); }
+.ai-msg__head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: .88rem; }
+.ai-msg__text { line-height: 2; }
+.ai-msg__text p + p, .ai-msg__text ul + p { margin-top: 8px; }
+.ai-msg__text ul, .ai-draft .ws-callout ul { margin: 6px 0; list-style: disc; padding-inline-start: 22px; }
+.ai-draft { display: grid; gap: 12px; justify-items: start; padding: 16px; border-radius: 10px; background: #f7f9fb; }
+.ws .ai-draft h3 { font-size: 1.05rem; }
+.ai-draft .ws-tags { margin: 0; }
+.ai-draft .ws-callout { width: 100%; }
+.ai-card { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.ai-card small { display: block; }
+
+.ai-form { display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+.ai-tasks { display: flex; flex-wrap: wrap; gap: 8px; }
+.ai-tasks label { cursor: pointer; }
+.ai-tasks input { position: absolute; opacity: 0; }
+.ai-tasks span { display: inline-block; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: .88rem; }
+.ai-tasks input:checked + span { border-color: var(--accent); background: var(--accent-s); color: var(--accent-d); font-weight: 600; }
+.ai-tasks input:focus-visible + span { outline: 2px solid var(--accent); }
+.ai-compose { display: flex; gap: 10px; align-items: flex-end; }
+.ai-compose textarea { flex: 1; min-width: 0; resize: vertical; }
+.ai-error { padding: 10px 14px; border-radius: 10px; background: var(--danger-s); color: var(--danger); }
+
+.ai-side { display: grid; gap: 14px; }
+.ai-side ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.ws .ai-side li a { display: block; padding: 8px 10px; overflow: hidden; border-radius: 8px; color: var(--text); font-size: .9rem; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.ws .ai-side li a:hover, .ws .ai-side li a[aria-current] { background: var(--gray-s); }
+@media (max-width: 860px) { .ai-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) { .ai-compose { flex-direction: column; align-items: stretch; } }

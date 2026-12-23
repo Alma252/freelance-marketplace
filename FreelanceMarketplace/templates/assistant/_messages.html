@@ -1,0 +1,42 @@
+{% load assistant_text humanize %}
+{% for m in chat %}
+  <article class="ai-msg ai-msg--{{ m.role }}">
+    <header class="ai-msg__head">
+      <strong>{% if m.role == "user" %}شما{% else %}دستیار{% endif %}</strong>
+      {% if m.role == "user" and m.task != "chat" %}<span class="ws-chip">{{ m.get_task_display }}</span>{% endif %}
+      {% if m.role == "user" and m.project %}<a href="{% url 'projects:detail' m.project_id %}">{{ m.project.title }}</a>{% endif %}
+    </header>
+    <div class="ai-msg__text">{% if m.role == "user" %}<p>{{ m.content|linebreaksbr }}</p>{% else %}{{ m.content|ai_text }}{% endif %}</div>
+
+    {% if m.task == "draft" and m.role == "assistant" and m.data %}
+      <section class="ai-draft">
+        <h3>{{ m.data.title }}</h3>
+        <div class="ai-msg__text">{{ m.data.description|ai_text }}</div>
+        <div class="ws-tags">
+          {% for name in m.data.categories %}<span class="ws-tag ws-tag--cat">{{ name }}</span>{% endfor %}
+          {% for name in m.data.skills %}<span class="ws-tag">{{ name }}</span>{% endfor %}
+        </div>
+        <p class="ws-hint">{% if m.data.pricing_type == "hourly" %}ساعتی{% else %}قیمت ثابت{% endif %}، {% if m.data.budget %}{{ m.data.budget|intcomma:False }} تومان{% else %}مبلغ را خودتان وارد کنید{% endif %}</p>
+        {% if m.data.questions %}
+          <div class="ws-callout"><strong>برای کامل‌تر شدن بنویسید:</strong><ul>{% for q in m.data.questions %}<li>{{ q }}</li>{% endfor %}</ul></div>
+        {% endif %}
+        <a class="ws-btn ws-btn--primary ws-btn--sm" href="{% url 'projects:create' %}?ai={{ m.pk }}">باز کردن در فرم پروژه</a>
+      </section>
+    {% endif %}
+
+    {% if m.cards %}
+      <div class="ws-list">
+        {% for p in m.cards %}
+          <div class="ai-card">
+            <div><a href="{% url 'projects:detail' p.pk %}"><strong>{{ p.title }}</strong></a><small>{{ p.budget|floatformat:0|intcomma:False }} تومان، {{ p.get_pricing_type_display }}</small></div>
+            <a class="ws-btn ws-btn--sm" href="{% url 'assistant:new' %}?task=analyze&amp;project={{ p.pk }}">تحلیل</a>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if m.can_apply %}
+      <a class="ws-btn ws-btn--primary ws-btn--sm" href="{% url 'proposals:submit' m.project_id %}?ai={{ m.pk }}">استفاده در فرم پیشنهاد</a>
+    {% endif %}
+  </article>
+{% endfor %}

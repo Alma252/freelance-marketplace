@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "notifications",
     "reports",
     "panel",
+    "assistant",
 ]
 
 MIDDLEWARE = [
@@ -132,6 +133,14 @@ DEFAULT_FROM_EMAIL = (
 )
 # used for the links inside e-mails that are sent outside of a request
 SITE_URL = (os.getenv("SITE_URL") or "http://127.0.0.1:8000").rstrip("/")
+
+# --- AI assistant (any OpenAI-compatible API; empty AI_BASE_URL switches it off) ------
+AI_BASE_URL = os.getenv("AI_BASE_URL", "").rstrip("/")
+AI_API_KEY = os.getenv("AI_API_KEY", "")
+AI_MODEL = os.getenv("AI_MODEL", "")
+AI_TIMEOUT = int(os.getenv("AI_TIMEOUT") or 180)  # a local model on a CPU is slow
+AI_MAX_TOKENS = int(os.getenv("AI_MAX_TOKENS") or 1500)
+AI_REASONING_EFFORT = os.getenv("AI_REASONING_EFFORT", "")
 
 # --- Internationalization -------------------------------------------------------
 LANGUAGE_CODE = "fa"

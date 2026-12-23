@@ -11,6 +11,7 @@ from django.views.decorators.http import require_POST
 from decimal import Decimal, InvalidOperation
 
 from accounts.models import is_admin
+from assistant.services import project_initial
 from proposals.models import Proposal
 
 from .access import get_visible_project
@@ -233,7 +234,8 @@ def project_create(request):
                 )
                 return redirect("projects:detail", pk=project.pk)
     else:
-        form = ProjectForm()
+        # ?ai=<id>: start from a draft of the AI assistant
+        form = ProjectForm(initial=project_initial(request.user, request.GET.get("ai")))
     return render(request, "projects/project_form.html", {"form": form, "project": None})
 
 

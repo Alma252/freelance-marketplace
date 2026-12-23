@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}دستیار هوشمند{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/workspace.css' %}">
+<link rel="stylesheet" href="{% static 'css/assistant.css' %}">
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/assistant.js' %}" defer></script>{% endblock %}
+
+{% block content %}
+<div class="ws">
+  <div class="ai-layout">
+    <section class="ai-main ws-card">
+      <header class="ai-top">
+        <h1>دستیار هوشمند</h1>
+        {% if conversation %}
+          <form method="post" action="{% url 'assistant:delete' conversation.pk %}">{% csrf_token %}<button type="submit" class="ws-btn ws-btn--sm ws-btn--danger">حذف گفتگو</button></form>
+        {% endif %}
+      </header>
+
+      <div class="ai-chat" id="ai-chat" aria-live="polite">
+        {% if chat %}{% include "assistant/_messages.html" %}{% else %}
+          <div class="ai-empty" id="ai-empty">
+            <p><strong>چه کمکی از دست من برمی‌آید؟</strong></p>
+            <p>اگر کارفرما هستید، ایده‌ی پروژه را بنویسید تا پیش‌نویسش را آماده کنم. اگر فریلنسر هستید، می‌توانم پروژه‌ی مناسب پیدا کنم، پروژه‌ای را تحلیل کنم یا متن پیشنهاد بنویسم.</p>
+          </div>
+        {% endif %}
+      </div>
+
+      <form method="post" action="{% url 'assistant:ask' %}" id="ai-form" class="ai-form">
+        {% csrf_token %}
+        <input type="hidden" name="conversation" value="{{ conversation.pk|default:'' }}">
+        <div class="ai-tasks" role="radiogroup" aria-label="نوع درخواست">
+          {% for key, label in tasks %}<label><input type="radio" name="task" value="{{ key }}"{% if key == task %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+        </div>
+        <div class="ws-field" id="ai-project">
+          <label for="ai-project-select">پروژه</label>
+          <select name="project" id="ai-project-select">
+            <option value="">انتخاب کنید</option>
+            {% for p in projects %}<option value="{{ p.pk }}"{% if p.pk == selected_id %} selected{% endif %}>{{ p.title }}</option>{% endfor %}
+          </select>
+          <small>پروژه‌های جور با مهارت‌های شما. برای پروژه‌ی دیگر، از صفحه‌ی همان پروژه وارد دستیار شوید.</small>
+        </div>
+        <div class="ai-compose">
+          <textarea name="text" id="ai-text" rows="3" maxlength="4000" class="ws-textarea" aria-label="پیام" placeholder="پیام خود را بنویسید"></textarea>
+          <button type="submit" class="ws-btn ws-btn--primary">ارسال</button>
+        </div>
+        <p class="ai-error" id="ai-error" role="alert" hidden></p>
+        <small>پاسخ‌ها را پیش از استفاده بررسی کنید. پروفایل حرفه‌ای شما و پروژه‌ی انتخاب‌شده برای مدل فرستاده می‌شود، ولی ایمیل، تلفن و پیام‌های خصوصی نه.</small>
+      </form>
+    </section>
+
+    <aside class="ai-side ws-card">
+      <a class="ws-btn ws-btn--sm" href="{% url 'assistant:new' %}">گفتگوی جدید</a>
+      <nav aria-label="گفتگوهای قبلی">
+        <ul>
+          {% for c in conversations %}<li><a href="{% url 'assistant:chat' c.pk %}"{% if c.pk == conversation.pk %} aria-current="page"{% endif %}>{{ c.title }}</a></li>{% empty %}<li class="ws-hint">هنوز گفتگویی ندارید.</li>{% endfor %}
+        </ul>
+      </nav>
+    </aside>
+  </div>
+</div>
+{% endblock %}

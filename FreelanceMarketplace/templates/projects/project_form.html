@@ -3,6 +3,7 @@
 {% block content %}
 <section class="card">
   <h1>{% if project %}ویرایش پروژه{% else %}ثبت پروژه جدید{% endif %}</h1>
+  {% if not project %}<p class="meta"><a href="{% url 'assistant:new' %}?task=draft">ساخت پیش‌نویس با دستیار هوشمند</a></p>{% endif %}
 
   <form method="post" novalidate id="project-form">
     {% csrf_token %}
