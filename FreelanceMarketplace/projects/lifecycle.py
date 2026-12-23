@@ -8,6 +8,7 @@ every status change goes through `transition_project`.
 """
 from django.db import transaction
 
+from disputes.models import Dispute
 from notifications import services as notifications
 from wallet import services as wallet
 
@@ -18,7 +19,9 @@ S = Project.Status
 # employer / freelancer: the chosen participant who may trigger the change
 # admin: may only take down an open project (after a violation report)
 # system: only internal code (e.g. accepting a proposal) may trigger it
+# arbiter: an admin ruling on a dispute (disputes/services.py)
 EMPLOYER, FREELANCER, ADMIN, SYSTEM = "employer", "freelancer", "admin", "system"
+ARBITER = "arbiter"
 
 # (from, to) -> roles allowed to perform it
 TRANSITIONS = {
@@ -27,12 +30,14 @@ TRANSITIONS = {
     (S.OPEN, S.IN_PROGRESS): {SYSTEM},
     (S.OPEN, S.CANCELLED): {EMPLOYER, ADMIN},
     (S.IN_PROGRESS, S.SUBMITTED): {FREELANCER},
-    (S.IN_PROGRESS, S.CANCELLED): {EMPLOYER},
-    (S.SUBMITTED, S.COMPLETED): {EMPLOYER},
+    (S.IN_PROGRESS, S.CANCELLED): {EMPLOYER, ARBITER},
+    (S.IN_PROGRESS, S.COMPLETED): {ARBITER},
+    (S.SUBMITTED, S.COMPLETED): {EMPLOYER, ARBITER},
     (S.SUBMITTED, S.REQUESTED_REVISION): {EMPLOYER},
-    (S.SUBMITTED, S.CANCELLED): {EMPLOYER},
+    (S.SUBMITTED, S.CANCELLED): {EMPLOYER, ARBITER},
     (S.REQUESTED_REVISION, S.SUBMITTED): {FREELANCER},
-    (S.REQUESTED_REVISION, S.CANCELLED): {EMPLOYER},
+    (S.REQUESTED_REVISION, S.CANCELLED): {EMPLOYER, ARBITER},
+    (S.REQUESTED_REVISION, S.COMPLETED): {ARBITER},
 }
 
 FINAL_STATUSES = (S.COMPLETED, S.CANCELLED)
@@ -101,7 +106,11 @@ def transition_project(project_id, new_status, role):
             if cancelled
             else []
         )
-        if cancelled and wallet.cancel_blocked(project):
+        if Dispute.objects.filter(project=project, status=Dispute.Status.OPEN).exists():
+            raise IllegalTransition(
+                "این پروژه اختلاف باز دارد و تا رأی مدیر تغییر نمی‌کند."
+            )
+        if cancelled and role != ARBITER and wallet.cancel_blocked(project):
             raise IllegalTransition(
                 "کار تحویل شده و مبلغ قرارداد در امانت است، پس لغو یک‌طرفه ممکن نیست."
             )

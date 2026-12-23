@@ -231,3 +231,30 @@ def on_escrow_closed(project, escrow, freelancer_id):
             project.employer_id, K.PROJECT, f"مبلغ امانت «{project.title}» برگشت",
             body=f"{amount} به کیف پول شما برگشت.", url=reverse("wallet:detail"), email=True,
         )
+
+
+# ------------------------------------------------------------------ disputes
+def on_dispute_opened(project, dispute, other_party_id):
+    notify(
+        other_party_id, K.MODERATION, f"اختلاف برای «{project.title}» ثبت شد",
+        body="تا رأی مدیر، وضعیت پروژه تغییر نمی‌کند.",
+        url=_workspace_url(project), email=True,
+    )
+    admins = Admin.objects.filter(user__status=User.STATUS_ACTIVE)
+    for admin_id in admins.values_list("user_id", flat=True):
+        notify(
+            admin_id, K.MODERATION, f"اختلاف تازه: {project.title}",
+            url=reverse("panel:dispute", args=[dispute.pk]), email=True,
+        )
+
+
+def on_dispute_closed(project, dispute, party_ids):
+    title = (
+        f"رأی اختلاف «{project.title}» صادر شد" if dispute.status == "resolved"
+        else f"اختلاف «{project.title}» پس گرفته شد"
+    )
+    for user_id in party_ids:
+        notify(
+            user_id, K.MODERATION, title, body=dispute.admin_note,
+            url=_workspace_url(project), email=True,
+        )

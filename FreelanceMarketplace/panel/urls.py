@@ -1,5 +1,7 @@
 from django.urls import path
 
+from disputes import views as disputes
+
 from . import views
 
 app_name = "panel"
@@ -17,4 +19,8 @@ urlpatterns = [
     path("reports/<int:pk>/", views.report_detail, name="report"),
     path("reports/<int:pk>/close/", views.report_close, name="report_close"),
     path("reports/<int:pk>/cancel-project/", views.report_cancel_project, name="report_cancel_project"),
+    path("disputes/", disputes.admin_list, name="disputes"),
+    path("disputes/<int:pk>/", disputes.admin_detail, name="dispute"),
+    path("disputes/<int:pk>/resolve/", disputes.admin_resolve, name="dispute_resolve"),
+    path("disputes/<int:pk>/files/<int:delivery_id>/", disputes.admin_file, name="dispute_file"),
 ]

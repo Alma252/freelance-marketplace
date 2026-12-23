@@ -15,4 +15,5 @@ urlpatterns = [
     path("", include("reports.urls")),
     path("", include("assistant.urls")),
     path("", include("wallet.urls")),
+    path("", include("disputes.urls")),
 ]

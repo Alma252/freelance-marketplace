@@ -1,0 +1,31 @@
+{# the dispute part of the workspace page #}
+{% if dispute %}
+  <section class="ws-card dispute-card">
+    <strong>اختلاف باز است؛ منتظر رأی مدیر</strong>
+    <p class="ws-prose">{{ dispute.reason|linebreaksbr }}</p>
+    <p class="ws-hint">ثبت توسط {{ dispute.opened_by.get_full_name }}، {{ dispute.created_at|date:"Y/m/d H:i" }}. تا رأی مدیر، تحویل، تأیید و لغو ممکن نیست؛ گفتگو باز است.</p>
+    {% if dispute.opened_by_id == request.user.pk %}
+      <form method="post" action="{% url 'disputes:withdraw' project.pk %}" onsubmit="return confirm('اختلاف پس گرفته شود؟');">
+        {% csrf_token %}
+        <button type="submit" class="ws-btn">پس‌گرفتن اختلاف</button>
+      </form>
+    {% endif %}
+  </section>
+{% else %}
+  {% if ruling %}
+    <section class="ws-card dispute-card">
+      <strong>رأی مدیر: {{ ruling.get_outcome_display }}</strong>
+      <p class="ws-prose">{{ ruling.admin_note|linebreaksbr }}</p>
+    </section>
+  {% elif can_dispute %}
+    <details class="ws-card dispute-card">
+      <summary>اختلافی دارید که با گفتگو حل نمی‌شود؟</summary>
+      <form method="post" action="{% url 'disputes:open' project.pk %}" class="ws-form">
+        {% csrf_token %}
+        <label for="dispute-reason">شرح اختلاف (مدیر آن را همراه قرارداد و تحویل‌ها می‌بیند؛ گفتگوها را نمی‌بیند)</label>
+        <textarea id="dispute-reason" name="reason" rows="4" minlength="10" maxlength="3000" required></textarea>
+        <div class="ws-form__actions"><button type="submit" class="ws-btn ws-btn--danger">ثبت اختلاف</button></div>
+      </form>
+    </details>
+  {% endif %}
+{% endif %}

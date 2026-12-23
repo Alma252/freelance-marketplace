@@ -1,0 +1,58 @@
+{% extends "panel/base.html" %}
+{% load humanize %}
+{% block title %}اختلاف: {{ project.title }}{% endblock %}
+
+{% block panel %}
+<section class="ws-card">
+  <h2 class="ws-card__title">{{ project.title }}</h2>
+  <p><span class="ws-chip">{{ dispute.get_status_display }}</span> <span class="ws-chip">پروژه: {{ project.get_status_display }}</span></p>
+  <p><strong>{{ dispute.opened_by.get_full_name }}</strong> در {{ dispute.created_at|date:"Y/m/d H:i" }} نوشت:</p>
+  <p class="ws-prose">{{ dispute.reason|linebreaksbr }}</p>
+  <p class="ws-hint">کارفرما: <a href="{% url 'panel:user' project.employer_id %}">{{ project.employer.get_full_name }}</a>{% if contract %} · فریلنسر: <a href="{% url 'panel:user' contract.offer.proposal.freelancer_id %}">{{ contract.offer.proposal.freelancer.get_full_name }}</a>{% endif %}</p>
+</section>
+
+{% if contract %}
+  <section class="ws-card">
+    <h2 class="ws-card__title">قرارداد</h2>
+    <p>مبلغ: {{ contract.offer.amount|floatformat:0|intcomma:False }} تومان · سررسید: {{ contract.due_date|date:"Y/m/d" }}{% if escrow %} · پرداخت امن: {{ escrow.get_status_display }}{% else %} · بدون امانت{% endif %}</p>
+    <p class="ws-prose">{{ contract.offer.terms|linebreaksbr }}</p>
+  </section>
+{% endif %}
+
+<section class="ws-card">
+  <h2 class="ws-card__title">تحویل‌ها</h2>
+  {% for d in deliveries %}
+    <div class="dispute-delivery">
+      <strong>نسخه {{ d.version_no }}: {{ d.title }}</strong> <span class="ws-chip">{{ d.get_status_display }}</span>
+      <p class="ws-prose">{{ d.description|linebreaksbr }}</p>
+      {% if d.result_url %}<p><a href="{{ d.result_url }}" target="_blank" rel="noopener noreferrer">لینک نتیجه</a></p>{% endif %}
+      {% if d.file_name %}<p><a href="{% url 'panel:dispute_file' dispute.pk d.pk %}">دانلود {{ d.file_name }}</a></p>{% endif %}
+      {% if d.revision_request %}<p class="ws-hint">درخواست اصلاح: {{ d.revision_request.description }}</p>{% endif %}
+    </div>
+  {% empty %}
+    <p class="ws-hint">هیچ تحویلی ثبت نشده است.</p>
+  {% endfor %}
+</section>
+
+<section class="ws-card">
+  <h2 class="ws-card__title">رأی</h2>
+  {% if dispute.status == "open" %}
+    <form method="post" action="{% url 'panel:dispute_resolve' dispute.pk %}" class="ws-form"
+          onsubmit="return confirm('رأی نهایی است و قابل تغییر نیست. ثبت شود؟');">
+      {% csrf_token %}
+      {% for value, label in outcomes %}
+        <label><input type="radio" name="outcome" value="{{ value }}" required> {{ label }}</label>
+      {% endfor %}
+      <label for="note">دلیل رأی (برای دو طرف نمایش داده می‌شود)</label>
+      <textarea id="note" name="note" rows="4" maxlength="2000" required></textarea>
+      <div class="ws-form__actions"><button type="submit" class="ws-btn ws-btn--primary">ثبت رأی</button></div>
+    </form>
+  {% elif dispute.status == "resolved" %}
+    <p><strong>{{ dispute.get_outcome_display }}</strong></p>
+    <p class="ws-prose">{{ dispute.admin_note|linebreaksbr }}</p>
+    <p class="ws-hint">{{ dispute.resolved_by.get_full_name }}، {{ dispute.closed_at|date:"Y/m/d H:i" }}</p>
+  {% else %}
+    <p class="ws-hint">ثبت‌کننده اختلاف را پس گرفت.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -32,7 +32,7 @@ class AccessTests(PanelTestCase):
     def urls(self):
         """Every URL of the panel, so a new page cannot be forgotten."""
         report = self.report()
-        values = {"kind": "skills", "pk": report.pk}
+        values = {"kind": "skills", "pk": report.pk, "delivery_id": 1}
         for pattern in urlpatterns:
             names = pattern.pattern.converters
             yield reverse(f"panel:{pattern.name}", kwargs={n: values[n] for n in names})

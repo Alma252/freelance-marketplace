@@ -14,6 +14,7 @@
       <a class="ws-tab" href="{% url 'panel:users' %}"{% if here == "users" or here == "user" %} aria-current="page"{% endif %}>کاربران</a>
       <a class="ws-tab" href="{% url 'panel:catalog' 'categories' %}"{% if here == "catalog" %} aria-current="page"{% endif %}>دسته‌بندی‌ها و مهارت‌ها</a>
       <a class="ws-tab" href="{% url 'panel:reports' %}"{% if here == "reports" or here == "report" %} aria-current="page"{% endif %}>گزارش‌های تخلف{% if open_report_count %}<span class="ws-tab__dot">{{ open_report_count }}</span>{% endif %}</a>
+      <a class="ws-tab" href="{% url 'panel:disputes' %}"{% if here == "disputes" or here == "dispute" %} aria-current="page"{% endif %}>اختلاف‌ها{% if open_dispute_count %}<span class="ws-tab__dot">{{ open_dispute_count }}</span>{% endif %}</a>
     {% endwith %}
   </nav>
   {% block panel %}{% endblock %}
