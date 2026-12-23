@@ -1,0 +1,44 @@
+{# needs: form_id (the form that the search field belongs to), categories, q #}
+{% load static market %}
+{% static "images/icons.svg" as icons %}
+<section class="mk-hero">
+  <img class="mk-hero__photo" src="{% static 'images/hero.webp' %}" alt="" width="2048" height="768" fetchpriority="high">
+  <div class="mk-wrap mk-hero__inner">
+    <div class="mk-hero__copy">
+      <h1>پروژه‌ی بعدی‌ات رو اینجا <span>پیدا کن!</span></h1>
+      <p class="mk-hero__lead">بزرگ‌ترین بازار پروژه‌های فریلنسری با فرصت‌های بی‌نظیر برای رشد مهارت و درآمد</p>
+
+      <div class="mk-search autocomplete">
+        <svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#search"/></svg>
+        <input type="search" id="q" name="q" form="{{ form_id }}" value="{{ q|default:'' }}"
+               placeholder="عنوان یا مهارت موردنظر را جست‌وجو کنید..." aria-label="جست‌وجوی پروژه"
+               autocomplete="off"{% if live %} role="combobox" aria-expanded="false" aria-controls="suggest-box"{% endif %}>
+        <button type="submit" form="{{ form_id }}">
+          <svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#search"/></svg> جست‌وجو
+        </button>
+        {% if live %}<ul id="suggest-box" class="suggest-box" role="listbox" hidden></ul>{% endif %}
+      </div>
+
+      <div class="mk-popular">
+        <span>محبوب:</span>
+        {% for c in categories|slice:":3" %}
+          <a href="{% url 'projects:list' %}?category={{ c.id }}">
+            <svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#{{ c|topic }}"/></svg>{{ c.title }}
+          </a>
+        {% endfor %}
+        <a class="mk-popular__all" href="{% url 'projects:list' %}">مشاهده همه
+          <svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#arrow"/></svg>
+        </a>
+      </div>
+
+      {% if semantic_enabled %}
+        <label class="mk-meaning">
+          <input type="checkbox" id="semantic" name="mode" value="semantic" form="{{ form_id }}" {% if semantic_mode %}checked{% endif %}>
+          <i aria-hidden="true"></i>
+          <span><strong>جست‌وجوی معنایی</strong> پروژه‌های هم‌معنا را هم پیدا کن</span>
+        </label>
+      {% endif %}
+    </div>
+    <p class="mk-safe"><svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#shield"/></svg> معاملات امن و مطمئن</p>
+  </div>
+</section>

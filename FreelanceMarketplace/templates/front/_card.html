@@ -1,0 +1,30 @@
+{# needs: p (project with categories and skills) #}
+{% load static humanize market %}
+{% static "images/icons.svg" as icons %}
+<article class="mk-card">
+  <div class="mk-card__cover">
+    <img src="{% static p|cover %}" alt="" width="800" height="450" loading="lazy">
+    {% if p.pricing_type == "hourly" %}<span class="mk-card__type">{{ p.get_pricing_type_display }}</span>{% endif %}
+    {% if user.is_authenticated and not user_is_admin and p.employer_id != user.pk %}
+      {% include "projects/_save_button.html" with project=p saved=p.is_saved heart=True %}
+    {% endif %}
+  </div>
+  <div class="mk-card__body">
+    <h3><a href="{% url 'projects:detail' p.pk %}">{{ p.title }}</a></h3>
+    <p class="mk-card__text">{{ p.description|truncatechars:130 }}</p>
+    <ul class="mk-tags" aria-label="مهارت‌های موردنیاز">
+      {% for skill in p.skills.all|slice:":3" %}<li>{{ skill.name }}</li>{% endfor %}
+      {% if p.skills.all|length > 3 %}<li>+{{ p.skills.all|length|add:"-3"|fa_digits }}</li>{% endif %}
+    </ul>
+    <div class="mk-card__foot">
+      <strong class="mk-price">{{ p.budget|floatformat:"0"|intcomma:False|fa_digits }} <small>تومان{% if p.pricing_type == "hourly" %} / ساعت{% endif %}</small></strong>
+      <span class="mk-card__who">
+        {% if user.is_authenticated %}<b>{{ p.employer.get_full_name|default:"کارفرما" }}</b>{% endif %}
+        <time datetime="{{ p.created_at|date:'c' }}">{{ p.created_at|ago }}</time>
+      </span>
+      <a class="mk-card__go" href="{% url 'projects:detail' p.pk %}" aria-label="مشاهده‌ی {{ p.title }}">
+        <svg class="mk-ic" aria-hidden="true"><use href="{{ icons }}#arrow"/></svg>
+      </a>
+    </div>
+  </div>
+</article>

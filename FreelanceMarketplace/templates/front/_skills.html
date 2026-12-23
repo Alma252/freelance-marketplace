@@ -1,0 +1,15 @@
+{# needs: wanted_skills (projects.market.wanted_skills) #}
+{% load static market %}
+{% if wanted_skills %}
+<section class="mk-skills" aria-label="مهارت‌های پرتقاضا">
+  <p><strong>مهارت‌های پرتقاضای این روزها</strong><small>روی هر مهارت بزن و پروژه‌هایش را ببین</small></p>
+  <ul id="skill-strip">
+    {% for s in wanted_skills %}
+      <li><a href="{% url 'projects:list' %}?q={{ s.name|urlencode }}">{{ s.name }}<small>{{ s.open_projects|fa_digits }} پروژه</small></a></li>
+    {% endfor %}
+  </ul>
+  <button type="button" id="skill-next" aria-label="مهارت‌های بعدی" hidden>
+    <svg class="mk-ic" aria-hidden="true"><use href="{% static 'images/icons.svg' %}#arrow"/></svg>
+  </button>
+</section>
+{% endif %}

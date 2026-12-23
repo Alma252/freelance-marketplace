@@ -4,6 +4,7 @@ from django.urls import reverse
 from FreelanceMarketplace.testing import MarketplaceTestCase
 
 from .models import Category, Project, SavedProject, Skill
+from .templatetags.market import cover, topic
 
 
 class ProjectTests(MarketplaceTestCase):
@@ -35,6 +36,29 @@ class ProjectTests(MarketplaceTestCase):
         self.assertEqual(self.listed(budget_max="2000"), {"Test project"})
         self.assertEqual(self.listed(pricing="hourly"), set())
         self.assertEqual(self.listed(category="x", budget_min="abc"), {"Online shop", "Test project"})
+
+    def test_search_finds_the_skills_of_a_project(self):
+        self.shop.skills.add(self.python, Skill.objects.create(name="Python testing"))
+        self.assertEqual(self.listed(q="python"), {"Online shop"})
+        self.assertEqual(self.client.get(reverse("projects:list"), {"q": "python"}).context["total"], 1)
+
+    def test_front_page_shows_real_numbers_and_only_public_projects(self):
+        self.shop.skills.add(self.python)
+        self.draft.skills.add(Skill.objects.create(name="Hidden skill"))
+        response = self.client.get(reverse("accounts:home"))
+        self.assertContains(response, "Online shop")
+        self.assertNotContains(response, "Secret draft")
+        self.assertEqual([s.name for s in response.context["wanted_skills"]], ["Python"])
+        self.assertEqual(response.context["numbers"]["projects"], 2)  # without the draft
+        self.assertIsNone(response.context["numbers"]["rating"])
+
+    def test_the_category_decides_the_cover(self):
+        for title, name in (
+            ("طراحی و توسعه وب", "web"), ("تحلیل داده", "data"), ("طراحی گرافیک", "design"), ("ترجمه", "other"),
+        ):
+            self.assertEqual(topic(Category(title=title)), name)
+        self.assertIn(cover(self.shop), ("images/covers/web.webp", "images/covers/web2.webp"))
+        self.assertEqual(cover(self.project), "images/covers/other.webp")
 
     def test_create_as_draft_or_published(self):
         self.client.force_login(self.stranger)
@@ -89,7 +113,7 @@ class SavedProjectTests(MarketplaceTestCase):
             self.assertEqual(response.json(), {"saved": True})
         self.assertEqual(SavedProject.objects.filter(user=self.stranger).count(), 1)
         self.assertContains(self.client.get(reverse("projects:saved")), self.project.title)
-        self.assertContains(self.client.get(reverse("projects:list")), "★ ذخیره شد")
+        self.assertContains(self.client.get(reverse("projects:list")), 'class="mk-heart" aria-pressed="true"')
         self.save(self.stranger, self.project, saved="0")
         self.assertFalse(SavedProject.objects.exists())
 

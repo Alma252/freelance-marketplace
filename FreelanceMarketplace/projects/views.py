@@ -20,7 +20,10 @@ from . import semantic
 from .access import get_visible_project
 from .forms import ProjectForm
 from .lifecycle import EMPLOYER, LifecycleError, transition_project
+from .market import front_numbers, wanted_skills
 from .models import Category, Project, SavedProject
+
+PAGE_SIZE = 9  # three rows of three cards
 
 SORTS = {
     "newest": "-created_at",
@@ -59,13 +62,13 @@ def _filtered_projects(request, text_search=True):
 
     projects = (
         Project.objects.public()
-        .select_related("employer", "employer__profile")
+        .select_related("employer")
         .prefetch_related("categories", "skills")
     )
 
     if q and text_search:
         projects = projects.filter(
-            Q(title__icontains=q) | Q(description__icontains=q)
+            Q(title__icontains=q) | Q(description__icontains=q) | Q(skills__name__icontains=q)
         )
 
     if category_id.isdigit():
@@ -119,9 +122,9 @@ def project_list(request):
         is_saved=Exists(SavedProject.objects.filter(user=request.user, project=OuterRef("pk")))
     )
     if ranked is None:
-        page = Paginator(projects, 10).get_page(request.GET.get("page"))
+        page = Paginator(projects, PAGE_SIZE).get_page(request.GET.get("page"))
     else:  # keep the order of the ranking
-        page = Paginator(ranked, 10).get_page(request.GET.get("page"))
+        page = Paginator(ranked, PAGE_SIZE).get_page(request.GET.get("page"))
         found = {p.pk: p for p in projects.filter(pk__in=page.object_list)}
         page.object_list = [found[pk] for pk in page.object_list if pk in found]
 
@@ -160,7 +163,6 @@ def project_list(request):
     context = {
         "page": page,
         "total": page.paginator.count,
-        "open_total": Project.objects.public().count(),
         "categories": categories,
         "active_filters": active_filters,
         "querystring": params.urlencode(),
@@ -175,6 +177,7 @@ def project_list(request):
     if request.headers.get("X-Requested-With") == "fetch":
         return render(request, "projects/_project_results.html", context)
 
+    context |= {"numbers": front_numbers(), "wanted_skills": wanted_skills()}
     return render(request, "projects/project_list.html", context)
 
 

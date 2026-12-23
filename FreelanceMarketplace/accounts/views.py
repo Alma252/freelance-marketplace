@@ -11,9 +11,9 @@ from .forms import SignUpForm
 
 from django.db.models import Count, Q
 
-from accounts.models import User, is_admin
+from accounts.models import is_admin
+from projects.market import front_numbers, wanted_skills
 from projects.models import Category, Project
-from proposals.models import Proposal
 
 
 def home(request):
@@ -32,17 +32,17 @@ def home(request):
         Project.objects.public()
         .prefetch_related("categories", "skills")[:6]
     )
-    stats = {
-        "projects": Project.objects.exclude(status=Project.Status.DRAFT).count(),
-        "users": User.objects.filter(status="active").count(),
-        "proposals": Proposal.objects.count(),
-        "categories": Category.objects.count(),
-    }
     return render(
         request,
         "accounts/home.html",
-        {"categories": categories, "latest_projects": latest_projects, "stats": stats},
+        {
+            "categories": categories,
+            "latest_projects": latest_projects,
+            "numbers": front_numbers(),
+            "wanted_skills": wanted_skills(),
+        },
     )
+
 
 def signup(request):
     if request.user.is_authenticated:
