@@ -14,9 +14,11 @@ from projects.lifecycle import (
     EMPLOYER,
     FREELANCER,
     LifecycleError,
+    MESSAGING_STATUSES,
     allowed_targets,
     transition_project,
 )
+from disputes.models import Dispute
 from projects.models import Project
 
 from .access import workspace_access_required
@@ -71,6 +73,9 @@ def workspace_detail(request, project_id):
         (d for d in deliveries if d.status == Delivery.Status.PENDING_REVIEW), None
     )
 
+    disputes = list(Dispute.objects.filter(project=project).select_related("opened_by"))
+    dispute = next((d for d in disputes if d.status == Dispute.Status.OPEN), None)
+
     return render(
         request,
         "workspace/workspace.html",
@@ -81,7 +86,9 @@ def workspace_detail(request, project_id):
             "freelancer": ws.freelancer,
             "proposal": ws.proposal,
             "can_cancel": (
-                Project.Status.CANCELLED in targets and not wallet.cancel_blocked(project)
+                Project.Status.CANCELLED in targets
+                and not dispute
+                and not wallet.cancel_blocked(project)
             ),
             "escrow": Escrow.objects.filter(contract__project=project).first(),
             "contract": contract,
@@ -91,9 +98,17 @@ def workspace_detail(request, project_id):
             "send_url": reverse("workspace:message_send", args=[project.pk]),
             "deliveries": deliveries,
             "pending_delivery": pending_delivery,
-            "can_deliver": ws.role == FREELANCER and project.status in DELIVERABLE_STATUSES,
+            "dispute": dispute,
+            "ruling": next((d for d in disputes if d.status == Dispute.Status.RESOLVED), None),
+            "can_dispute": project.status in MESSAGING_STATUSES,
+            "can_deliver": (
+                not dispute
+                and ws.role == FREELANCER
+                and project.status in DELIVERABLE_STATUSES
+            ),
             "can_review": (
-                ws.role == EMPLOYER
+                not dispute
+                and ws.role == EMPLOYER
                 and project.status == Project.Status.SUBMITTED
                 and pending_delivery is not None
             ),
@@ -284,7 +299,13 @@ def delivery_revision(request, project_id, delivery_id):
 @workspace_access_required()
 def delivery_download(request, project_id, delivery_id):
     """Only the two participants get here (decorator); files have no public URL."""
-    delivery = get_object_or_404(Delivery, pk=delivery_id, project_id=project_id)
+    return file_response(
+        get_object_or_404(Delivery, pk=delivery_id, project_id=project_id)
+    )
+
+
+def file_response(delivery):
+    """The delivered file as a download. The caller has already checked access."""
     if not delivery.file_path:
         raise Http404
     try:

@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     "panel",
     "assistant",
     "wallet",
+    "disputes",
 ]
 
 MIDDLEWARE = [

@@ -80,3 +80,7 @@
 .wallet-row__money .is-out { color: #c0392b; font-weight: 700; }
 .escrow-card { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
 .escrow-card form { margin: 0; }
+.dispute-card { margin-bottom: 16px; }
+.dispute-card summary { cursor: pointer; }
+.dispute-card textarea, .ws-form textarea[name="note"] { width: 100%; }
+.dispute-delivery { padding: 10px 0; border-bottom: 1px solid #eef1f4; }

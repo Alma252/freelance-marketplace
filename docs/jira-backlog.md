@@ -61,3 +61,4 @@
 | E11 قابلیت‌های تکمیلی | ذخیره‌ی پروژه | FR-27 | `feature/saved-projects` |
 | E11 | دعوت از فریلنسر | FR-28 | `feature/freelancer-invitation` |
 | E11 | کیف پول و پرداخت امن (Escrow) | FR-29 | `feature/wallet-escrow` |
+| E11 | حل اختلاف | FR-30 | `feature/dispute-management` |

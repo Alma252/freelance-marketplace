@@ -5,6 +5,7 @@ from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
 
+from disputes.models import Dispute
 from notifications import services as notifications
 from projects.lifecycle import (
     DELIVERABLE_STATUSES,
@@ -26,6 +27,11 @@ def _lock_project(project_id):
     return Project.objects.select_for_update().get(pk=project_id)
 
 
+def _require_no_dispute(project):
+    if Dispute.objects.filter(project=project, status=Dispute.Status.OPEN).exists():
+        raise DeliveryError("این پروژه اختلاف باز دارد و تا رأی مدیر متوقف است.")
+
+
 def submit_delivery(project_id, freelancer, *, title, description, result_url, uploaded):
     """
     The chosen freelancer delivers (a new version of) the work.
@@ -42,6 +48,7 @@ def submit_delivery(project_id, freelancer, *, title, description, result_url, u
     try:
         with transaction.atomic():
             project = _lock_project(project_id)
+            _require_no_dispute(project)
             if project.status not in DELIVERABLE_STATUSES:
                 raise DeliveryError("در این وضعیت پروژه امکان تحویل کار وجود ندارد.")
             last = (
@@ -71,6 +78,7 @@ def submit_delivery(project_id, freelancer, *, title, description, result_url, u
 def _lock_pending_delivery(project_id, delivery_id):
     project = _lock_project(project_id)
     delivery = Delivery.objects.select_for_update().get(pk=delivery_id, project_id=project_id)
+    _require_no_dispute(project)
     if project.status != Project.Status.SUBMITTED:
         raise DeliveryError("پروژه در وضعیت «تحویل‌داده‌شده» نیست.")
     if delivery.status != Delivery.Status.PENDING_REVIEW:

@@ -23,7 +23,7 @@ GROUPS = {
     "Projects and hiring": ("#e6f5ec", [
         "projects", "project_categories", "project_skills", "categories", "proposals",
         "offers", "contracts",
-        "wallets", "wallet_transactions", "escrows",
+        "wallets", "wallet_transactions", "escrows", "disputes",
         "saved_projects", "invitations"]),
     "Workspace": ("#fff4df", [
         "conversations", "messages", "deliveries", "revision_requests", "reviews"]),
